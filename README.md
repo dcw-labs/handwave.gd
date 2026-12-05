@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>handwave.gd</strong> is an in-game debug, QA, and live level-editing overlay for <strong>Godot 4.5+</strong>.<br>
-  Kinda like <code>BugIt</code> from Unreal — except it didn't stop at coordinates.
+  Kinda like <code>BugIt</code> from Unreal if it didn't just stop at coordinates.
 </p>
 
 <p align="center">
