@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://handwave.gd/schema/view_pin.schema.json",
+  "title": "view_pin.json",
+  "description": "Go to this pin: one request, the newest. Written by the editor's pins panel (In Game), the CLI (handwave.py view-pin) and the MCP server (handwave_view_pin); read by the running game, which never writes it. The game looks at the file twice a second, with the overlay collapsed too, goes to each rev once and to none after `expires`; a game that starts before then goes there as well. Same file protocol as the patch: .tmp, rename, <file>.lock, a rev that only goes up.",
+  "type": "object",
+  "required": [
+    "version",
+    "rev",
+    "id",
+    "expires",
+    "pin"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer"
+    },
+    "rev": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "One up with every write. The game goes to a rev once."
+    },
+    "id": {
+      "type": "integer",
+      "description": "The pin's id."
+    },
+    "written": {
+      "type": "string",
+      "description": "Local time of the write."
+    },
+    "expires": {
+      "type": "number",
+      "description": "Unix seconds. After it no game goes to the pin: 30 s after the write unless the writer says otherwise."
+    },
+    "pin": {
+      "type": "object",
+      "description": "The pin, whole, as annotations.json holds it (annotations.schema.json: pin). The game reads its scene (the place to go to), its camera (position, basis, fov) and its hit (src.key, else path: the target to lock).",
+      "required": [
+        "id",
+        "scene"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "scene": {
+          "type": "object"
+        },
+        "camera": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "hit": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

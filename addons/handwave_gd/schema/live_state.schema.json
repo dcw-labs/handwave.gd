@@ -1,0 +1,498 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://handwave.gd/schema/live_state.schema.json",
+  "title": "handwave.gd live_state.json",
+  "description": "What the running overlay shows, written by the game at most twice a second and only when something changed. Read by an agent; never written by one.",
+  "type": "object",
+  "required": [
+    "version",
+    "rev",
+    "written",
+    "running",
+    "scene",
+    "mode",
+    "patch",
+    "pins",
+    "zones",
+    "proposals"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "description": "The format's version: 1."
+    },
+    "rev": {
+      "type": "integer",
+      "description": "Goes up by one with every write. Never down."
+    },
+    "written": {
+      "type": "string",
+      "description": "When it was written."
+    },
+    "pid": {
+      "type": "integer",
+      "description": "The game's process id: a reader on the same machine tells a game that crashed from one that runs."
+    },
+    "running": {
+      "type": "boolean",
+      "description": "False in the last state a game writes as it leaves."
+    },
+    "scene": {
+      "type": "object",
+      "description": "The scene on screen, as a pin's scene.",
+      "required": [
+        "key"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "place": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        }
+      }
+    },
+    "camera": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "The view's camera; null in a 2D or UI view.",
+      "properties": {
+        "pos": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "rot_deg": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "projection": {
+          "type": "string",
+          "enum": [
+            "perspective",
+            "orthogonal"
+          ]
+        },
+        "fov": {
+          "type": "number"
+        },
+        "size": {
+          "type": "number"
+        },
+        "stage": {
+          "type": "boolean",
+          "description": "It is the StageCam."
+        }
+      }
+    },
+    "mode": {
+      "type": "object",
+      "required": [
+        "open",
+        "stage",
+        "tool"
+      ],
+      "properties": {
+        "open": {
+          "type": "boolean"
+        },
+        "stage": {
+          "type": "boolean"
+        },
+        "tool": {
+          "type": "string",
+          "enum": [
+            "select",
+            "pin",
+            "wire"
+          ]
+        },
+        "placing_waypoints": {
+          "type": "boolean"
+        },
+        "picking_target": {
+          "type": "boolean"
+        },
+        "view": {
+          "type": "string",
+          "enum": [
+            "3d",
+            "2d",
+            "ui"
+          ]
+        }
+      }
+    },
+    "locked": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "A locked or hovered target; null when there is none.",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The node's key (the <key> of every verb); \"\" for the bare floor."
+        },
+        "class": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "asset": {
+          "type": "string"
+        },
+        "src": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The builder line that made the node: {at, fn}.",
+          "properties": {
+            "at": {
+              "type": "string"
+            },
+            "fn": {
+              "type": "string"
+            }
+          }
+        },
+        "pos": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "rot_deg": {
+          "type": [
+            "array",
+            "number"
+          ]
+        },
+        "scale": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "light": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The light meter's reading: {total, verdict, summary}.",
+          "properties": {
+            "total": {
+              "type": "number"
+            },
+            "verdict": {
+              "type": "string"
+            },
+            "summary": {
+              "type": "string"
+            }
+          }
+        },
+        "behaviors": {
+          "type": "object"
+        },
+        "waypoints": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "patched": {
+          "type": "boolean",
+          "description": "The live patch holds an entry for it."
+        },
+        "scope": {
+          "type": "string",
+          "description": "What a promotion of its edits changes for good, in plain words."
+        }
+      }
+    },
+    "hover": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "A locked or hovered target; null when there is none.",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The node's key (the <key> of every verb); \"\" for the bare floor."
+        },
+        "class": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "asset": {
+          "type": "string"
+        },
+        "src": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The builder line that made the node: {at, fn}.",
+          "properties": {
+            "at": {
+              "type": "string"
+            },
+            "fn": {
+              "type": "string"
+            }
+          }
+        },
+        "pos": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "rot_deg": {
+          "type": [
+            "array",
+            "number"
+          ]
+        },
+        "scale": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 3
+        },
+        "light": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The light meter's reading: {total, verdict, summary}.",
+          "properties": {
+            "total": {
+              "type": "number"
+            },
+            "verdict": {
+              "type": "string"
+            },
+            "summary": {
+              "type": "string"
+            }
+          }
+        },
+        "behaviors": {
+          "type": "object"
+        },
+        "waypoints": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "patched": {
+          "type": "boolean",
+          "description": "The live patch holds an entry for it."
+        },
+        "scope": {
+          "type": "string",
+          "description": "What a promotion of its edits changes for good, in plain words."
+        }
+      }
+    },
+    "patch": {
+      "type": "object",
+      "required": [
+        "rev",
+        "entries",
+        "orphans"
+      ],
+      "properties": {
+        "rev": {
+          "type": "integer"
+        },
+        "entries": {
+          "type": "integer",
+          "description": "The patch's entries for this scene."
+        },
+        "orphans": {
+          "type": "integer"
+        },
+        "set": {
+          "type": "integer"
+        },
+        "add": {
+          "type": "integer"
+        },
+        "swap": {
+          "type": "integer"
+        },
+        "env": {
+          "type": "integer"
+        }
+      }
+    },
+    "pins": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "description": "The ids of the open pins."
+    },
+    "zones": {
+      "type": "array",
+      "description": "Each trigger volume, point and node that carries behaviour or a path.",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "pos": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "size": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "radius": {
+            "type": "number"
+          },
+          "behaviors": {
+            "type": "object"
+          },
+          "waypoints": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "target_ok": {
+            "type": "boolean",
+            "description": "Its behaviour's target names a node the scene has (by id, name or key). Absent when it has no target."
+          },
+          "target_status": {
+            "type": "string",
+            "enum": ["compatible", "metadata_only", "missing"],
+            "description": "Whether the target can take the behaviour's action (its `event`), by the game's adapter: compatible, metadata_only (the node is there and the game runs no such action on it) or missing (no such node). Absent when it has no target."
+          },
+          "target_reason": {
+            "type": "string",
+            "description": "One line that says why the status is not compatible; empty when it is. Absent when it has no target."
+          }
+        }
+      }
+    },
+    "proposals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "state"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "shown",
+              "waiting",
+              "accepted",
+              "tweaked",
+              "dismissed",
+              "withdrawn"
+            ]
+          }
+        }
+      }
+    },
+    "checklist": {
+      "type": "object",
+      "description": "Summary of checklist.json while it has items. Absent when there is no playtest todo list.",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "pending": {
+          "type": "integer"
+        },
+        "passed": {
+          "type": "integer"
+        },
+        "failed": {
+          "type": "integer"
+        },
+        "skipped": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://handwave.gd/schema/editor_queue.schema.json",
+  "title": "editor_queue.json",
+  "description": "Promotions on their way into the open Godot editor. Written by the CLI and the MCP server only (cli/editor.py), read by the editor plugin (editor/bridge.gd). Each request is one scene's edit as operations on node paths; the editor applies it as one undo action and answers in editor_state.json's acks. A request is dropped by the next write after its `expires`. Same file protocol as the patch: .tmp, rename, <file>.lock, a rev that only goes up.",
+  "type": "object",
+  "required": [
+    "version",
+    "requests"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer"
+    },
+    "rev": {
+      "type": "integer"
+    },
+    "written": {
+      "type": "string",
+      "description": "Local time of the last write."
+    },
+    "requests": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/request"
+      }
+    }
+  },
+  "$defs": {
+    "request": {
+      "type": "object",
+      "required": [
+        "id",
+        "scene",
+        "expires",
+        "ops"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Never given out twice: the ack with this id is this request's answer."
+        },
+        "by": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string",
+          "description": "The undo action's name in the editor: \"promote Main\"."
+        },
+        "time": {
+          "type": "string"
+        },
+        "expires": {
+          "type": "number",
+          "description": "Unix seconds. The editor does not apply the request at or after this time: its sender has stopped waiting."
+        },
+        "scene": {
+          "type": "string",
+          "description": "The res:// path of the .tscn, which the editor has open."
+        },
+        "ops": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/op"
+          }
+        }
+      }
+    },
+    "prop": {
+      "type": "object",
+      "required": [
+        "prop"
+      ],
+      "properties": {
+        "prop": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "description": "The value as a .tscn writes it: 2.6, true, \"torch\", Vector3(1, 0, 2), Transform3D(...), Color(...), a dictionary, an array."
+        },
+        "load": {
+          "type": "string",
+          "description": "A res:// path: the property is that resource (a scene's texture, a script)."
+        },
+        "new": {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "description": "A new built-in resource: a shape for a zone or a collider.",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "world": {
+          "type": "string",
+          "description": "For transform or position of a 3D node: its world transform as Transform3D(...). The editor works the local one out through the parents it has now."
+        }
+      }
+    },
+    "op": {
+      "type": "object",
+      "required": [
+        "op"
+      ],
+      "description": "One operation on a node path below the scene's root (\".\" is the root). set {node, prop, value | load | new, [world]}; unset {node, prop}; add {parent, name, type | instance, props}; remove {node}; swap {node, instance}; env {prop, value}. A value is the .tscn's own text.",
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": [
+            "set",
+            "unset",
+            "add",
+            "remove",
+            "swap",
+            "env"
+          ]
+        },
+        "node": {
+          "type": "string"
+        },
+        "prop": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "description": "add: the node's class."
+        },
+        "instance": {
+          "type": "string",
+          "description": "add, swap: the res:// path of the scene to instance."
+        },
+        "props": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/prop"
+          }
+        },
+        "value": {
+          "type": "string",
+          "description": "The value as a .tscn writes it: 2.6, true, \"torch\", Vector3(1, 0, 2), Transform3D(...), Color(...), a dictionary, an array."
+        },
+        "load": {
+          "type": "string",
+          "description": "A res:// path: the property is that resource (a scene's texture, a script)."
+        },
+        "new": {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "description": "A new built-in resource: a shape for a zone or a collider.",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "props": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "world": {
+          "type": "string",
+          "description": "For transform or position of a 3D node: its world transform as Transform3D(...). The editor works the local one out through the parents it has now."
+        }
+      }
+    }
+  }
+}

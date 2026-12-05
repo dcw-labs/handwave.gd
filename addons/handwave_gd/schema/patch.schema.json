@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://handwave.gd/schema/patch.schema.json",
+  "title": "handwave_patch.json",
+  "description": "The live patch of handwave.gd. The running game polls it every 0.5 s and applies it; removing an entry puts the node back as it was built. Written whole to a .tmp, then renamed, under <file>.lock. All values are absolute and in world space.",
+  "type": "object",
+  "required": ["version", "rev", "scenes"],
+  "properties": {
+    "version": {"type": "integer", "description": "The format's version: 1."},
+    "rev": {"type": "integer", "description": "Goes up by one with every write, by the game or by the CLI. Never down."},
+    "by": {"type": "string", "description": "Who wrote the file last: \"matt-runtime\" is the game, \"agent\" the CLI's default, \"promote.py\" a clear."},
+    "scenes": {
+      "type": "object",
+      "description": "One section for each scene key (a pin's scene.key).",
+      "additionalProperties": {"$ref": "#/$defs/scene"}
+    }
+  },
+  "$defs": {
+    "vec3": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "vec2": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "waypoints": {"type": "array", "items": {"$ref": "#/$defs/vec3"}, "description": "A node's path, in order: world points [x, y, z]. Kept on the node as meta handwave_waypoints."},
+    "behaviors": {
+      "type": "object",
+      "description": "A node's gameplay metadata, kept on the node as meta handwave_behavior. The fields below are the defaults; a project adds its own (HandwaveAdapter.behavior_schema, or \"behaviors\" in handwave.manifest.json).",
+      "properties": {
+        "role": {"type": "string", "enum": ["none", "trigger", "interact", "door", "spawn", "camera", "patrol", "loot", "custom"]},
+        "id": {"type": "string", "description": "The name the game knows this thing by."},
+        "event": {"type": "string", "description": "What it raises or answers."},
+        "target": {"type": "string", "description": "What it acts on: a key, an id, a node path."},
+        "once": {"type": "boolean"},
+        "note": {"type": "string"},
+        "params": {"type": "object", "description": "Free name to value pairs."}
+      },
+      "additionalProperties": {"type": ["number", "string", "boolean", "array", "object", "null"]}
+    },
+    "scene": {
+      "type": "object",
+      "properties": {
+        "set": {
+          "type": "object",
+          "description": "Key (a pin's hit.src.key: <cat>:<id>@<x>,<y>,<z>, #i for a batch element, ~n for a twin) to the values to put on that node. A Node2D's or a Control's key holds its canvas position as <x>,<y>,0.",
+          "additionalProperties": {"$ref": "#/$defs/fields"}
+        },
+        "add": {"type": "array", "description": "Things the patch adds to the scene.", "items": {"$ref": "#/$defs/add"}},
+        "swap": {
+          "type": "object",
+          "description": "Key to the res:// asset shown in that prop's place.",
+          "additionalProperties": {"type": "string"}
+        },
+        "env": {
+          "type": "object",
+          "properties": {
+            "ambient_energy": {"type": "number", "description": "The Environment's ambient_light_energy."},
+            "sun_energy": {"type": "number", "description": "The first DirectionalLight3D's light_energy."}
+          },
+          "additionalProperties": {"type": ["number", "string", "boolean"]}
+        }
+      },
+      "additionalProperties": false
+    },
+    "fields": {
+      "type": "object",
+      "properties": {
+        "pos": {"anyOf": [{"$ref": "#/$defs/vec3"}, {"$ref": "#/$defs/vec2"}], "description": "World position of the node's origin, metres [x, y, z]. A Node2D or a Control: its global canvas position, pixels [x, y]."},
+        "rot_deg": {"anyOf": [{"$ref": "#/$defs/vec3"}, {"type": "number"}], "description": "World rotation, degrees [x, y, z]. A Node2D or a Control: one number, degrees."},
+        "scale": {"anyOf": [{"$ref": "#/$defs/vec3"}, {"$ref": "#/$defs/vec2"}, {"type": "number"}], "description": "The node's own scale: [x, y, z] or one number. A Node2D or a Control: [sx, sy]."},
+        "hidden": {"type": "boolean"},
+        "delete": {"type": "boolean", "description": "true: the node is deleted. In the game it is hidden, its process is off and every collision object at or under it is off its layers and masks, until the entry goes. promote takes the node out of its .tscn, or names the builder call to remove."},
+        "solid": {"type": "boolean", "description": "true: the player walks into the node (HandwaveAdapter.set_solid: by default a StaticBody3D named _HandwaveSolid with one box round its meshes, or its own shapes given back). false: it is walked through (its own shapes are disabled). promote writes a StaticBody3D and a CollisionShape3D into a .tscn, or sets a builder helper's `blocks` argument."},
+        "solid_box": {"type": "array", "items": {"type": "number"}, "minItems": 6, "maxItems": 6, "description": "The collider's box in the node's own space: [cx, cy, cz, sx, sy, sz], its middle and its size. The game measures it when Solid is turned on; promote sizes the baked BoxShape3D from it."},
+        "src": {"type": "object", "description": "Where the node was built, written by the game beside its own edits: {at (the builder's call chain, outermost first), fn}. promote reads it for a scene that is built at run time. It changes nothing in the game.", "properties": {"at": {"type": "string"}, "fn": {"type": "string"}}},
+        "energy": {"type": "number", "description": "A light's light_energy."},
+        "range": {"type": "number", "description": "omni_range or spot_range, metres."},
+        "attenuation": {"type": "number", "description": "omni_attenuation or spot_attenuation."},
+        "color": {"type": "string", "description": "#rrggbb."},
+        "shadow": {"type": "boolean"},
+        "modulate": {"type": "string", "description": "#rrggbbaa: the modulate of a SpriteBase3D, a Node2D or a Control."},
+        "flicker": {"type": "number", "minimum": 0, "maximum": 1, "description": "A light's flicker amount. 0: steady. Its energy stays the base; the game multiplies light_energy each frame."},
+        "flicker_hz": {"type": "number", "minimum": 0, "description": "The flicker's speed, Hz (the HUD's slider: 0.5 to 16)."},
+        "flicker_style": {"type": "string", "enum": ["candle", "torch", "lightning"], "description": "candle: a slow breath. torch: a two-octave crackle. lightning: random flashes and short dropouts."},
+        "behaviors": {"$ref": "#/$defs/behaviors"},
+        "waypoints": {"$ref": "#/$defs/waypoints"},
+        "note": {"type": "string", "description": "Free text for whoever promotes the entry."}
+      },
+      "additionalProperties": {"type": ["number", "string", "boolean", "array", "null"]}
+    },
+    "add": {
+      "type": "object",
+      "required": ["id", "pos"],
+      "properties": {
+        "id": {"type": "string", "description": "a1, a2, ...: unique in the scene. The node's key is add:<id>."},
+        "cat": {"type": "string", "enum": ["light", "prop", "actor", "zone"]},
+        "zone": {"type": "string", "enum": ["box", "sphere", "point"], "description": "A zone's shape: box and sphere are an Area3D with one CollisionShape3D, point is a Marker3D."},
+        "zone_size": {"$ref": "#/$defs/vec3", "description": "A box zone's extents, metres [x, y, z]. The box stands on pos."},
+        "radius": {"type": "number", "minimum": 0, "description": "A sphere zone's radius, metres. The sphere's middle is pos."},
+        "behaviors": {"$ref": "#/$defs/behaviors"},
+        "waypoints": {"$ref": "#/$defs/waypoints"},
+        "name": {"type": "string", "description": "The node's name, in the running game and in the scene a promotion writes. Place wired light writes WiredLight_<id>, so the wire that names the light holds after a promotion. None: Handwave_<id> in the game, Light_<id>, Zone_<id> or the asset's name in a promoted scene."},
+        "type": {"type": "string", "enum": ["omni", "spot"], "description": "A light's kind."},
+        "asset": {"type": "string", "description": "res:// path of a prop's scene or model, or of an actor's art."},
+        "actor_id": {"type": "string", "description": "An id of the adapter's actor_catalog()."},
+        "facing": {"type": "string", "description": "An actor's facing, in the game's words (S, SE, ...)."},
+        "pos": {"$ref": "#/$defs/vec3"},
+        "rot_deg": {"$ref": "#/$defs/vec3"},
+        "scale": {"anyOf": [{"$ref": "#/$defs/vec3"}, {"type": "number"}]},
+        "ground": {"type": "boolean", "description": "true: pos.y is the floor under the foot, and the game lifts the mesh onto it."},
+        "solid": {"type": "boolean", "description": "true: the player walks into the node (HandwaveAdapter.set_solid: by default a StaticBody3D named _HandwaveSolid with one box round its meshes, or its own shapes given back). false: it is walked through (its own shapes are disabled). promote writes a StaticBody3D and a CollisionShape3D into a .tscn, or sets a builder helper's `blocks` argument."},
+        "solid_box": {"type": "array", "items": {"type": "number"}, "minItems": 6, "maxItems": 6, "description": "The collider's box in the node's own space: [cx, cy, cz, sx, sy, sz], its middle and its size. The game measures it when Solid is turned on; promote sizes the baked BoxShape3D from it."},
+        "sprite_scale": {"type": "number"},
+        "energy": {"type": "number"},
+        "range": {"type": "number"},
+        "attenuation": {"type": "number"},
+        "color": {"type": "string"},
+        "shadow": {"type": "boolean"},
+        "modulate": {"type": "string", "description": "#rrggbbaa, for an added sprite."},
+        "flicker": {"type": "number", "minimum": 0, "maximum": 1},
+        "flicker_hz": {"type": "number", "minimum": 0},
+        "flicker_style": {"type": "string", "enum": ["candle", "torch", "lightning"]}
+      },
+      "additionalProperties": {"type": ["number", "string", "boolean", "array", "null"]}
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://handwave.gd/schema/proposals.schema.json",
+  "title": "handwave.gd proposals.json",
+  "description": "Patches that are not applied yet. An agent adds one (handwave.py propose, or the MCP tool); the game draws a pending one as ghosts and sets its status when the person chooses. Every writer reads the file again under <file>.lock and changes one proposal: an agent adds or updates its own, the game sets one status. No writer puts back a list it read earlier.",
+  "type": "object",
+  "required": [
+    "version",
+    "rev",
+    "proposals"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "description": "The format's version: 1."
+    },
+    "rev": {
+      "type": "integer",
+      "description": "Goes up by one with every write, by an agent or by the game. Never down."
+    },
+    "written": {
+      "type": "string"
+    },
+    "proposals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "scene",
+          "status",
+          "patch"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "p1, p2, ...: never given out twice. Or the agent's own (propose --id lamp-fix): letters, digits, '_', '.', '-'."
+          },
+          "by": {
+            "type": "string",
+            "description": "Who proposed it: a free string."
+          },
+          "note": {
+            "type": "string",
+            "description": "What it is for: the card in the game shows it."
+          },
+          "scene": {
+            "type": "string",
+            "description": "The scene key it is for."
+          },
+          "pin": {
+            "type": "integer",
+            "description": "The pin it answers."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "tweaked",
+              "dismissed",
+              "withdrawn"
+            ]
+          },
+          "time": {
+            "type": "string"
+          },
+          "decided": {
+            "type": "string",
+            "description": "When the person chose, or the agent withdrew it."
+          },
+          "updated": {
+            "type": "string",
+            "description": "When propose --id last changed it in place."
+          },
+          "revived": {
+            "type": "string",
+            "description": "When propose --id --force made a decided or withdrawn proposal pending again."
+          },
+          "was": {
+            "type": "string",
+            "description": "The status it had before it was revived."
+          },
+          "patch": {
+            "type": "object",
+            "description": "One scene's section, in the shape of handwave_patch.json's (patch.schema.json, $defs/scene); an add needs no id."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://handwave.gd/schema/manifest.schema.json",
+  "title": "handwave.manifest.json",
+  "description": "Optional, in the project's root (res://handwave.manifest.json): corrections to what handwave.gd's zero-config scan puts on the + Prop and + Actor shelves. exclude wins over actors, actors over include.",
+  "type": "object",
+  "properties": {
+    "include": {"type": "array", "items": {"type": "string"}, "description": "res:// paths. A file, or a folder: each scene or model there is a prop on the shelf, whatever the scan decided."},
+    "exclude": {"type": "array", "items": {"type": "string"}, "description": "res:// paths of files or folders that are on no shelf."},
+    "actors": {"type": "array", "items": {"type": "string"}, "description": "res:// paths of files or folders that go to + Actor."},
+    "scale": {"type": "object", "additionalProperties": {"type": "number"}, "description": "res:// path of an asset to the size a new copy of it starts at."},
+    "editor_scenes": {"type": "object", "additionalProperties": {"type": "string"}, "description": "For places a script builds at run time: where the editor panel's View 3D looks at a pin, and where the Scene Edits tab's Focus looks at an edit (by the patch's scene key, then by the key's first part). A key is <scene key>#<room>, room:<room>, a scene key or a host, tried in that order; a value is the res:// path of a .tscn. The same map can be a `const EDITOR_SCENES` of the project's adapter; this one has the last word."},
+    "behaviors": {
+      "type": "array",
+      "description": "Fields the Behavior drawer shows beside (or in place of, by key) the defaults.",
+      "items": {
+        "type": "object",
+        "required": ["key"],
+        "properties": {
+          "key": {"type": "string"},
+          "label": {"type": "string"},
+          "type": {"type": "string", "enum": ["enum", "string", "bool", "float"]},
+          "options": {"type": "array"},
+          "min": {"type": "number"},
+          "max": {"type": "number"}
+        }
+      }
+    },
+    "wire_recipes": {
+      "type": "array",
+      "description": "One-click wires the Behavior drawer offers beside the built-in ones (or in place of one, by id), on a node with no action and no target. A click arms the eyedropper; the next click on a node that can take the action writes `behaviors` and the target as one undo step.",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": {"type": "string"},
+          "label": {"type": "string", "description": "The pill's words: Switch a light when I enter."},
+          "behaviors": {"type": "object", "description": "The behaviour fields the recipe writes: role, event (the action), and any other field of the schema."},
+          "pick": {"type": "string", "description": "What the person is asked to click: a light, a door."},
+          "target_class": {"type": "string", "description": "An engine class the target must be (Light3D). None: any node the game runs the action on."},
+          "preview": {"type": "string", "description": "The line over a node that can take the action; {target} is its name. None: the wire as one sentence."},
+          "refuse": {"type": "string", "description": "The line over a node that cannot; {target} is its name. None: the game's own reason."}
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

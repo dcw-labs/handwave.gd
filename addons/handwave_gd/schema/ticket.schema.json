@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://handwave.gd/schema/ticket.schema.json",
+  "title": "tickets/ticket-NNN/repro.json",
+  "description": "The machine half of a ticket bundle (B in the game). It holds what --handwave-repro=<id> needs to restore the view, and the sensor readings at that moment. Beside it: ticket.md, crop.png, full.png.",
+  "type": "object",
+  "required": ["version", "id", "created", "scene", "camera", "player", "target", "frozen_delta", "diagnostics", "adapter_repro"],
+  "properties": {
+    "version": {"type": "integer", "description": "The format's version: 1."},
+    "id": {"type": "string", "description": "ticket-NNN: the bundle's folder name, and the value of --handwave-repro."},
+    "created": {"type": "string", "description": "ISO local time."},
+    "note": {"type": "string", "description": "The pin's note, when the ticket was made from a pin."},
+    "scene": {
+      "type": "object",
+      "required": ["key"],
+      "properties": {
+        "key": {"type": "string"},
+        "file": {"type": "string", "description": "res:// path of the scene to load."},
+        "host": {"type": "string"},
+        "place": {"type": ["string", "null"]}
+      }
+    },
+    "camera": {
+      "type": ["object", "null"],
+      "properties": {
+        "pos": {"anyOf": [{"$ref": "#/$defs/vec3"}, {"type": "null"}]},
+        "rot_deg": {"anyOf": [{"$ref": "#/$defs/vec3"}, {"type": "null"}]},
+        "fov": {"type": ["number", "null"]}
+      }
+    },
+    "player": {"type": ["object", "null"], "properties": {"pos": {"anyOf": [{"$ref": "#/$defs/vec3"}, {"type": "null"}]}}},
+    "target": {
+      "type": ["object", "null"],
+      "description": "What was locked or hovered; empty for a ticket on the whole view.",
+      "properties": {
+        "key": {"type": ["string", "null"]},
+        "path": {"type": ["string", "null"]},
+        "src": {"type": ["object", "null"], "description": "As a pin's hit.src: at, fn, cat, id, asset, place, key."},
+        "pos": {"anyOf": [{"$ref": "#/$defs/vec3"}, {"type": "null"}]}
+      }
+    },
+    "frozen_delta": {"type": "integer", "description": "0 live; -N when Replay was frozen N frames back."},
+    "diagnostics": {
+      "type": "object",
+      "properties": {
+        "light": {"type": ["object", "null"], "description": "The light meter: total, verdict, summary, lights."},
+        "overlap": {"type": ["array", "null"], "items": {"type": "object"}, "description": "Layer V: with, kind, depth (m), mtv."},
+        "matte": {"type": ["object", "null"], "description": "The loupe: hex, rgba8, fringe, sort, cut, verdict."}
+      }
+    },
+    "adapter_repro": {"type": "object", "description": "Whatever the project's adapter needs to get back here (a seed, a room, a save slot). {} without an adapter."}
+  },
+  "$defs": {
+    "vec3": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+  }
+}
