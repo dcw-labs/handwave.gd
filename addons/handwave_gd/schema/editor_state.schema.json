@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://handwave.gd/schema/editor_state.schema.json",
+  "title": "editor_state.json",
+  "description": "What the open Godot editor shows, and its answers to editor_queue.json. Written by the editor plugin (editor/bridge.gd), whole, at most twice a second and only when it changed; not written by a headless run or an export. One key is the running game's: `hud`, set under the file's lock (handwave_pins.gd, write_hud_mode) and kept by the editor when it writes. A file the game alone wrote has pid 0 and running false. An agent reads it (handwave.py state, handwave_scene_snapshot: `editor`) and never writes it. Same file protocol as the patch.",
+  "type": "object",
+  "required": [
+    "version",
+    "rev",
+    "pid",
+    "running",
+    "scenes",
+    "acks"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer"
+    },
+    "rev": {
+      "type": "integer"
+    },
+    "written": {
+      "type": "string",
+      "description": "Local time of the last write."
+    },
+    "pid": {
+      "type": "integer",
+      "description": "The editor's process: the state is live while it runs on this machine. 0: no editor wrote this file (the game did, for `hud`)."
+    },
+    "running": {
+      "type": "boolean",
+      "description": "False in the state the editor writes as it closes (or as the plugin is turned off)."
+    },
+    "godot": {
+      "type": "string",
+      "description": "The engine's version."
+    },
+    "project": {
+      "type": "string",
+      "description": "The project's folder, absolute."
+    },
+    "active": {
+      "type": "string",
+      "description": "The res:// path of the scene in the active tab, or \"\"."
+    },
+    "scenes": {
+      "type": "array",
+      "description": "The open scenes that have a file.",
+      "items": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "unsaved": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "It has edits that are not saved. null: this engine cannot say."
+          }
+        }
+      }
+    },
+    "selection": {
+      "type": "array",
+      "description": "The selected nodes of the active scene (16 at most).",
+      "items": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Below the scene's root; \".\" is the root."
+          },
+          "class": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "playing": {
+      "type": "boolean",
+      "description": "A game started from this editor is running."
+    },
+    "hud": {
+      "type": "string",
+      "enum": [
+        "playtest",
+        "tools"
+      ],
+      "description": "Which HUD F2 opens in the game: playtest (the compact bar: Mark moment, Pin object, Review pins, Tools) or tools (the whole workspace). Written by the game when the person presses Tools or Playtest; absent means playtest."
+    },
+    "acks": {
+      "type": "array",
+      "description": "The answer to each request served, the last 20.",
+      "items": {
+        "$ref": "#/$defs/ack"
+      }
+    }
+  },
+  "$defs": {
+    "ack": {
+      "type": "object",
+      "required": [
+        "id",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The request's id."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "applied",
+            "refused"
+          ],
+          "description": "applied: every operation, as one undo action. refused: none of them; `message` says which one and why."
+        },
+        "scene": {
+          "type": "string"
+        },
+        "ops": {
+          "type": "integer",
+          "description": "How many operations were applied."
+        },
+        "saved": {
+          "type": "boolean",
+          "description": "The editor saved the scene after it: only when the scene had no unsaved edits before."
+        },
+        "unsaved_before": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "The scene had unsaved edits when the request came. null: this engine cannot say, and the scene is not saved."
+        },
+        "message": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

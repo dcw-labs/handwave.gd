@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://handwave.gd/schema/agent_state.schema.json",
+  "title": "handwave.gd agent_state.json",
+  "description": "Single-writer agent presence file written by the CLI listener or MCP agent status tool. The game reads it without locking or writing, checking both expires and pid liveness so a dead listener immediately reads as no agent.",
+  "type": "object",
+  "required": [
+    "version",
+    "rev",
+    "status",
+    "written"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "description": "The format's version: 1."
+    },
+    "rev": {
+      "type": "integer",
+      "description": "Goes up by one with every write. Never down."
+    },
+    "pid": {
+      "type": "integer",
+      "description": "Process id of the agent or listener writing presence."
+    },
+    "by": {
+      "type": "string",
+      "description": "Free writer name (agent, qa-agent, ...)."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "listening",
+        "working",
+        "idle",
+        "offline"
+      ],
+      "description": "Current agent presence state."
+    },
+    "summary": {
+      "type": "string",
+      "description": "Optional short status line shown in the game HUD (e.g. 'Reviewing m4')."
+    },
+    "ttl": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Seconds until this heartbeat expires if not refreshed."
+    },
+    "expires": {
+      "type": "number",
+      "description": "Unix epoch seconds after which this heartbeat is stale."
+    },
+    "written": {
+      "type": "string",
+      "description": "UTC ISO timestamp of the write."
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,452 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://handwave.gd/schema/bookmarks.schema.json",
+  "title": "handwave.gd bookmarks.json",
+  "description": "Saved hero camera angles per scene, their latest HUD-less captures and center light readings, optional view/capture requests from the CLI or MCP server, the passive auto-capture policy and its ring of quiet shots. Shared by the running game and agents under <file>.lock, .tmp and rename, with monotonic rev; every writer carries the keys it does not change.",
+  "type": "object",
+  "required": [
+    "version",
+    "rev",
+    "bookmarks"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "description": "The format's version: 1."
+    },
+    "rev": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Goes up by one with every write. Never down."
+    },
+    "written": {
+      "type": "string",
+      "description": "UTC ISO-8601 timestamp of the last write."
+    },
+    "bookmarks": {
+      "type": "array",
+      "description": "Saved camera bookmarks in order.",
+      "items": {
+        "$ref": "#/$defs/bookmark"
+      }
+    },
+    "request": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Latest agent/CLI request for the running game: jump StageCam to a bookmark (`view`) or capture HUD-less frames for all bookmarks of a scene or one id (`capture`). The game handles each `rev` once while not expired.",
+      "required": [
+        "rev",
+        "kind",
+        "expires"
+      ],
+      "properties": {
+        "rev": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "view",
+            "capture"
+          ]
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scene": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "written": {
+          "type": "string"
+        },
+        "expires": {
+          "type": "number",
+          "description": "Unix seconds after which no game executes this request."
+        },
+        "auto_frame": {
+          "type": "boolean",
+          "description": "Frame the starter views (Entry, Wide, Hero Light, Darkest Spot) again before the capture. A scene with no views gets them anyway."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "deferred"
+          ],
+          "description": "Written by the game: the player is at play, so it asked them first (a Run now toast) instead of taking the camera. It runs when they press it or open Tools or StageCam before `expires`."
+        },
+        "why": {
+          "type": "string",
+          "description": "Written by the game with `status`: why it waits."
+        }
+      },
+      "additionalProperties": false
+    },
+    "last_capture": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Result of the latest Capture All Angles run written by the running game.",
+      "required": [
+        "req_rev",
+        "count",
+        "written"
+      ],
+      "properties": {
+        "req_rev": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The request.rev this capture fulfilled, or 0 when triggered from the in-game UI."
+        },
+        "scene": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "headless": {
+          "type": "boolean"
+        },
+        "written": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "image": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "captured_at": {
+                "type": "string"
+              },
+              "light": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "done",
+            "expired"
+          ],
+          "description": "`done`: the views were captured. `expired`: a deferred request ran out before the person let it run (count 0)."
+        },
+        "why": {
+          "type": "string",
+          "description": "With `status` expired: what held it."
+        },
+        "auto_framed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids of the starter views framed by this run (a scene with no views, or `auto_frame`)."
+        }
+      }
+    },
+    "auto_capture": {
+      "type": "object",
+      "description": "The passive auto-capture policy. Every criterion is off until turned on (`handwave.py bookmarks auto`, handwave_set_auto_capture, the Views panel's Auto pills). A shot never moves the camera.",
+      "properties": {
+        "on_enter": {
+          "type": "boolean",
+          "description": "A shot about 1 s after the first arrival in each scene this run."
+        },
+        "on_hitch": {
+          "type": "boolean",
+          "description": "A shot when one frame took longer than `hitch_ms` (not while paused, in StageCam, or in the frames after a scene change)."
+        },
+        "on_dark": {
+          "type": "boolean",
+          "description": "A shot when the light at the player stayed under the meter's WEAK line for `dark_s` seconds."
+        },
+        "hitch_ms": {
+          "type": "number",
+          "description": "Default 33."
+        },
+        "hitch_cooldown_s": {
+          "type": "number",
+          "description": "Default 5."
+        },
+        "dark_s": {
+          "type": "number",
+          "description": "Default 1.5."
+        },
+        "dark_cooldown_s": {
+          "type": "number",
+          "description": "Default 10."
+        },
+        "dark_move_m": {
+          "type": "number",
+          "description": "Metres the player must be from the last dark shot. Default 3."
+        },
+        "max_shots": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The ring's size; the oldest shot and its picture go. Default 20."
+        },
+        "unattended": {
+          "type": "boolean",
+          "description": "Written by the game alone (Views > Unattended): an agent's capture request runs at once even while the person plays. The CLI and the MCP server refuse to set it."
+        }
+      },
+      "additionalProperties": false
+    },
+    "shot_seq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The last passive shot's number. Goes up by one a shot and never down, though the ring drops old shots: the `shot=` part of the events cursor."
+    },
+    "auto_shots": {
+      "type": "array",
+      "description": "The ring of passive shots, oldest first.",
+      "items": {
+        "type": "object",
+        "required": [
+          "seq",
+          "trigger",
+          "time"
+        ],
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "enter",
+              "hitch",
+              "dark"
+            ]
+          },
+          "scene": {
+            "type": "string"
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "captures/auto-<NNN>.png, relative to the folder; null in a headless run."
+          },
+          "time": {
+            "type": "string"
+          },
+          "camera": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "player": {
+            "$ref": "#/$defs/vec3"
+          },
+          "frame_ms": {
+            "type": "number",
+            "description": "With hitch: the frame's real time."
+          },
+          "perf": {
+            "type": "object",
+            "description": "With hitch: {draw_calls, primitives, objects, nodes_added} of that frame."
+          },
+          "light": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "With dark: the meter at the player {total, verdict, summary}."
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "vec3": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "bookmark": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "scene",
+        "camera"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scene": {
+          "type": "object",
+          "required": [
+            "key"
+          ],
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "file": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "place": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "room": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ]
+            }
+          }
+        },
+        "camera": {
+          "type": "object",
+          "properties": {
+            "position": {
+              "$ref": "#/$defs/vec3"
+            },
+            "pos": {
+              "$ref": "#/$defs/vec3"
+            },
+            "rot_deg": {
+              "$ref": "#/$defs/vec3"
+            },
+            "basis": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/vec3"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "fov": {
+              "type": "number"
+            },
+            "projection": {
+              "type": "string",
+              "enum": [
+                "perspective",
+                "orthogonal"
+              ]
+            },
+            "size": {
+              "type": "number"
+            }
+          }
+        },
+        "note": {
+          "type": "string"
+        },
+        "by": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string"
+        },
+        "capture": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "image": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "captured_at": {
+              "type": "string"
+            },
+            "patch_rev": {
+              "type": "integer"
+            },
+            "light": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "total": {
+                  "type": "number"
+                },
+                "verdict": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "at": {
+                  "$ref": "#/$defs/vec3"
+                }
+              }
+            }
+          }
+        },
+        "auto": {
+          "type": "string",
+          "enum": [
+            "entry",
+            "wide",
+            "light",
+            "dark"
+          ],
+          "description": "Set on a starter view the game framed by itself (Auto-frame). It is a view like any other: edit or delete it."
+        },
+        "from_pin": {
+          "type": "integer",
+          "description": "The pin whose camera this view was saved from (a pin row's star)."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

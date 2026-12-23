@@ -1,0 +1,8 @@
+.godot/
+.handwave/
+__pycache__/
+*.pyc
+demo/.godot/
+demo/.handwave/
+demo/override.cfg
+*.uid

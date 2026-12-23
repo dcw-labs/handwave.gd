@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://handwave.gd/schema/checklist.schema.json",
+  "title": "handwave.gd checklist.json",
+  "description": "An ordered playtest todo list for the current run. An agent writes the steps to test (handwave.py todo, or the MCP tool); the game shows them in the overlay (and optionally as a click-through corner card while collapsed) and writes each item's status back under <file>.lock. Every status update reads the file again under its lock and changes one item.",
+  "type": "object",
+  "required": [
+    "version",
+    "rev",
+    "items"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "description": "The format's version: 1."
+    },
+    "rev": {
+      "type": "integer",
+      "description": "Goes up by one with every write, by an agent or by the game. Never down."
+    },
+    "written": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "description": "Short heading for this playtest run (optional)."
+    },
+    "by": {
+      "type": "string",
+      "description": "Who wrote the checklist: a free string."
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "t1, t2, ... or a caller-chosen id: letters, digits, '_', '.', '-'."
+          },
+          "text": {
+            "type": "string",
+            "description": "What the playtester should test or verify."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "passed",
+              "failed",
+              "skipped"
+            ]
+          },
+          "scene": {
+            "type": "string",
+            "description": "Optional scene key where this check applies."
+          },
+          "target": {
+            "type": "string",
+            "description": "Optional node key or node name to locate when jumping to this check."
+          },
+          "pin": {
+            "type": "integer",
+            "description": "Optional existing pin id this check verifies."
+          },
+          "note": {
+            "type": "string",
+            "description": "Optional context from the agent or feedback from the playtester."
+          },
+          "fail_pin": {
+            "type": "integer",
+            "description": "Pin id created when the playtester failed this check and pinned a note."
+          },
+          "by": {
+            "type": "string",
+            "description": "Who added this item."
+          },
+          "time": {
+            "type": "string",
+            "description": "When the item was added."
+          },
+          "checked": {
+            "type": "string",
+            "description": "When the item's status was last updated."
+          }
+        }
+      }
+    }
+  }
+}

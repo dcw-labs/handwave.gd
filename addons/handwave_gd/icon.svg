@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="256" height="256" role="img" aria-label="handwave.gd logo">
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#0F172A"/>
+  <path d="M64 20 C44 20 30 34 30 53 C30 74 64 106 64 106 C64 106 98 74 98 53 C98 34 84 20 64 20 Z" fill="#14B8A6"/>
+  <circle cx="64" cy="53" r="14" fill="#0F172A"/>
+  <path d="M20 74 C36 52 72 44 106 34 C82 52 52 64 24 84 Z" fill="#FBBF24"/>
+  <path d="M98 22 L101 30 L109 33 L101 36 L98 44 L95 36 L87 33 L95 30 Z" fill="#FBBF24"/>
+</svg>
