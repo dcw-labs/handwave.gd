@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img">
+  <title>handwave.gd</title>
+  <g id="symbol">
+    <path id="glove" fill="#1ECBB0" fill-rule="evenodd" transform="rotate(-19 128 136)" d="M64 133V59a19 19 0 0 1 38 0v26a7.5 7.5 0 0 0 15 0V36a20 20 0 0 1 40 0v49a7.5 7.5 0 0 0 15 0V59a18 18 0 0 1 36 0v93c0 48-30 81-77 81-33 0-56-14-76-40l-37-48C1 123 28 99 48 117Z
+      M99.9 131.61A40 40 0 0 1 175.54 157.66C168.05 179.4 139.14 192.72 122.94 199.83Q117.86 202.31 115.38 197.23C106.99 181.65 92.41 153.36 99.9 131.61Z"/>
+    <circle id="point" fill="#FFBF31" cx="140" cy="141" r="16"/>
+    <g id="motion" fill="#FFBF31">
+      <rect x="203" y="23" width="20" height="43" rx="10" transform="rotate(30 213 44.5)"/>
+      <rect x="212" y="79" width="34" height="20" rx="10" transform="rotate(-15 229 89)"/>
+    </g>
+  </g>
+</svg>

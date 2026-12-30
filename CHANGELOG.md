@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The new [handwave.gd logo](docs/BRAND.md) puts a pin in a waving glove. Box Weird, the floating crate
+  from the demo, joins the README as our mascot.
 - **World Beacons.** Choose `Guide` on a 3D pin, Todo step or Ask reply. Walk back with a distance marker
   and an off-screen arrow. It leaves the camera and game controls alone.
 - **Live Tracking.** Turn on `Live Track` in `F6` for this run. With the HUD closed, `state` and

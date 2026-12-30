@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img">
+  <title>Box Weird, the floating crate from handwave.gd</title>
+  <g id="crate" transform="rotate(8 130 112)">
+    <path id="lid" fill="#FFBF31" d="m42 61 62-35q5-3 11-2l101 23-63 36q-4 2-9 1Z"/>
+    <path id="front" fill="#1ECBB0" d="m33 74 110 25v102l-98-23q-12-3-12-15Z"/>
+    <path id="tape" fill="#0AA497" d="m158 98 21-12v38l12.5-16.59 12.5 1.54V72l22-13v93q0 10-8 15l-60 34Z"/>
+    <g id="eyes" fill="#101D30">
+      <rect x="65" y="113" width="20" height="38" rx="10"/>
+      <rect x="106" y="122" width="20" height="38" rx="10"/>
+    </g>
+  </g>
+  <ellipse id="shadow" fill="#0AA497" cx="126" cy="230" rx="69" ry="11"/>
+</svg>

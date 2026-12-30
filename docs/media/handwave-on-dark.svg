@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1592" height="256" viewBox="0 0 1592 256" role="img">
+  <title>handwave.gd</title>
+  <g id="symbol">
+    <path id="glove" fill="#1ECBB0" fill-rule="evenodd" transform="rotate(-19 128 136)" d="M64 133V59a19 19 0 0 1 38 0v26a7.5 7.5 0 0 0 15 0V36a20 20 0 0 1 40 0v49a7.5 7.5 0 0 0 15 0V59a18 18 0 0 1 36 0v93c0 48-30 81-77 81-33 0-56-14-76-40l-37-48C1 123 28 99 48 117Z
+      M99.9 131.61A40 40 0 0 1 175.54 157.66C168.05 179.4 139.14 192.72 122.94 199.83Q117.86 202.31 115.38 197.23C106.99 181.65 92.41 153.36 99.9 131.61Z"/>
+    <circle id="point" fill="#FFBF31" cx="140" cy="141" r="16"/>
+    <g id="motion" fill="#FFBF31">
+      <rect x="203" y="23" width="20" height="43" rx="10" transform="rotate(30 213 44.5)"/>
+      <rect x="212" y="79" width="34" height="20" rx="10" transform="rotate(-15 229 89)"/>
+    </g>
+  </g>
+  <g id="wordmark" transform="matrix(1.44 0 -0.15135 1.44 303 39)">
+    <path transform="translate(0 0)" fill="#F9F9F4" fill-rule="evenodd" d="M0 0H22V34C27 28 34 25 43 25C60 25 69 36 69 56V100H47V60C47 50 43 45 35 45C27 45 22 51 22 61V100H0Z"/>
+    <path transform="translate(77 0)" fill="#F9F9F4" fill-rule="evenodd" d="M54 27H76V100H55V92C50 98 42 102 33 102C14 102 0 86 0 64C0 41 14 25 33 25C42 25 49 28 54 35ZM39 45C29 45 22 53 22 64C22 75 29 82 39 82C49 82 55 74 55 64C55 53 49 45 39 45Z"/>
+    <path transform="translate(164 0)" fill="#F9F9F4" fill-rule="evenodd" d="M0 27H21V36C26 29 34 25 43 25C60 25 69 36 69 56V100H47V60C47 50 43 45 35 45C27 45 22 51 22 61V100H0Z"/>
+    <path transform="translate(242 0)" fill="#F9F9F4" fill-rule="evenodd" d="M54 0H76V100H55V92C50 98 42 102 33 102C14 102 0 86 0 64C0 41 14 25 33 25C42 25 49 28 54 35ZM39 45C29 45 22 53 22 64C22 75 29 82 39 82C49 82 55 74 55 64C55 53 49 45 39 45Z"/>
+    <path transform="translate(329 0)" fill="#F9F9F4" fill-rule="evenodd" d="M0 27H22V68C22 77 26 82 33 82C40 82 44 77 44 68V27H65V68C65 77 69 82 76 82C83 82 87 77 87 68V27H109V67C109 90 96 102 77 102C67 102 59 98 54.5 91C50 98 42 102 32 102C13 102 0 90 0 67Z"/>
+    <path transform="translate(445 0)" fill="#F9F9F4" fill-rule="evenodd" d="M54 27H76V100H55V92C50 98 42 102 33 102C14 102 0 86 0 64C0 41 14 25 33 25C42 25 49 28 54 35ZM39 45C29 45 22 53 22 64C22 75 29 82 39 82C49 82 55 74 55 64C55 53 49 45 39 45Z"/>
+    <path transform="translate(526 0)" fill="#F9F9F4" fill-rule="evenodd" d="M0 27H24L40 75L56 27H79L54 92C51 100 47 102 40 102C32 102 28 100 25 92Z"/>
+    <path transform="translate(605 0)" fill="#F9F9F4" fill-rule="evenodd" d="M74 70H22C24 79 30 84 40 84C47 84 52 81 56 76L72 85C65 96 54 102 39 102C16 102 0 86 0 64C0 41 16 25 38 25C60 25 74 41 74 63ZM22 56H53C52 47 46 42 38 42C30 42 24 47 22 56Z"/>
+    <path transform="translate(687 0)" fill="#FFBF31" fill-rule="evenodd" d="M0 89a12.5 12.5 0 1 0 25 0a12.5 12.5 0 1 0-25 0Z"/>
+    <path transform="translate(720 0)" fill="#29D6BF" fill-rule="evenodd" d="M54 27H76V92C76 118 61 131 37 131C21 131 9 125 2 115L19 104C24 110 29 112 37 112C48 112 54 106 54 95V87C49 93 42 96 33 96C14 96 0 81 0 61C0 41 14 25 33 25C42 25 49 28 54 35ZM39 44C29 44 22 51 22 61C22 71 29 78 39 78C49 78 55 71 55 61C55 51 49 44 39 44Z"/>
+    <path transform="translate(804 0)" fill="#29D6BF" fill-rule="evenodd" d="M54 0H76V100H55V92C50 98 42 102 33 102C14 102 0 86 0 64C0 41 14 25 33 25C42 25 49 28 54 35ZM39 45C29 45 22 53 22 64C22 75 29 82 39 82C49 82 55 74 55 64C55 53 49 45 39 45Z"/>
+  </g>
+</svg>

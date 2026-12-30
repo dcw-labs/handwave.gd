@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/media/handwave-banner.png" alt="handwave.gd — Play. QA. Move. Adjust. Wire. Pin." width="900">
+  <img src="docs/media/handwave-banner.svg" alt="handwave.gd" width="900">
 </p>
 
 <h3 align="center">Stop triaging bug reports from blurry screenshots and vibes.</h3>
@@ -182,8 +182,11 @@ What your agent gets over the exact same `.handwave/` folder:
 
 ## Try the 4-bug demo room
 
-No assets to download — `demo/` is a self-contained stone & timber room built in code with four deliberate bugs so you
-can test every feature in two minutes:
+<img align="right" src="docs/media/box-weird.svg" alt="Box Weird, a crate floating above its own shadow" width="92">
+
+Meet **Box Weird**, our mascot. We fixed the floating crate. Then we hit `Ctrl+Z` so you could try it.
+
+The self-contained room in [`demo/`](demo/) has four deliberate bugs and a light switch with questionable judgement.
 
 ```sh
 godot --path demo              # play the room right now
@@ -248,7 +251,8 @@ Full adapter recipes and code: [docs/CUSTOMIZE_WITH_AI.md](docs/CUSTOMIZE_WITH_A
 
 Full manuals live in `docs/`: [Quick start](docs/QUICKSTART_STE.md) · [Mechanics & sensors](docs/MECHANICS.md) ·
 [File schemas](docs/SCHEMAS.md) · [Customize with AI](docs/CUSTOMIZE_WITH_AI.md) ·
-[Vision & architecture](docs/VISION_AND_ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md).
+[Vision & architecture](docs/VISION_AND_ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) ·
+[Logo & mascot](docs/BRAND.md).
 
 <details>
 <summary><strong>Full keybindings & HUD controls</strong></summary>
