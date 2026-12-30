@@ -29,7 +29,7 @@ const FIELDS := ["pos", "rot_deg", "scale", "hidden", "energy", "range", "attenu
 const XFORM := ["pos", "rot_deg", "scale"]  # the fields a kept transform gives back exactly
 const QUIET := ["src", "note", "solid_box"]  # fields that say something about an entry and change nothing: an entry with these alone is empty
 const DELETED := &"handwave_deleted"  # on a node a `set` deletes: what it was ({visible, process_mode, bodies}), to give back
-const WRITER := "matt-runtime"
+const WRITER := "handwave-runtime"
 
 var dir := ""
 var doc := {"version": 1, "rev": 0, "by": WRITER, "scenes": {}}
@@ -104,7 +104,7 @@ func poll() -> bool:
 
 func save() -> Error:
 	## Writes doc with the next rev. What another writer put in the file since we read it is taken in first: its scenes
-	## we do not hold are kept, and the rev goes past its rev. A scene both hold is ours (the edit Matt just made).
+	## we do not hold are kept, and the rev goes past its rev. A scene both hold is ours (the local edit).
 	merged = 0
 	if FileAccess.file_exists(path()) and not Pins.locked(path()) and FileAccess.get_file_as_string(path()).hash() != _seen:
 		var theirs: Variant = Pins.read_json(path()).get("doc")

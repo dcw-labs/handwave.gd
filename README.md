@@ -10,20 +10,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/handwave-hero.gif" alt="handwave.gd 4-step loop: walk under FloatingCrate, Ctrl+Click to pin, Export playtest zip, Godot Editor Pins tab jumps straight to FloatingCrate and applies y = 0.0 m as one undo step" width="880">
+  <img src="docs/media/handwave-hero.gif" alt="handwave.gd 5-step loop: Ctrl+Click pin and World Beacon, free-fly StageCam and tape measure, live edit and Ctrl+Z undo, Godot Editor jump and Apply, and opt-in AI competing ghost proposals" width="880">
 </p>
-
-
-
-
-
-https://github.com/user-attachments/assets/81e51f3e-5de9-4312-83ed-c2f4242f63b2
-
-
-
-
-
-
 
 One key (`F4`) or one click (`Ctrl+Click`) inside your running game saves a screenshot and an exact ticket back to the
 crime scene: the scene file, camera pose, player position, node under the cursor, and sensor readings. Open the `Handwave`
@@ -161,7 +149,7 @@ What your agent gets over the exact same `.handwave/` folder:
 ├── annotations.json + pins/   # Pins, screenshots, camera poses, node keys, diagnostics
 ├── checklist.json             # Playtest todo steps, hover context notes, pass/fail status & linked fail_pin
 ├── handwave_patch.json        # Live world-space edits, lights, props, zones & wires
-├── live_state.json            # What is on screen right now (written only when HUD is open)
+├── live_state.json            # What the HUD shows, or a player sample with Live Track on
 ├── proposals.json             # Agent suggestions waiting for Accept / Tweak / Dismiss
 ├── tickets/ticket-NNN/        # One-key bug bundles (ticket.md, repro.json, frames)
 └── editor_state.json / editor_queue.json  # Safe handshake with an open Godot editor
@@ -211,10 +199,9 @@ independent locks**:
 3. **The `--autoload=override` option.** Keeps the autoload in gitignored `override.cfg` so `project.godot` doesn't even
    mention handwave.gd.
 
-While collapsed in a debug build, the HUD is not laid out and does only a lightweight 0.5 s `stat` check on its patch and
-repro files. Two project settings tune the rest: `handwave/provenance/mode` (`always`, `on_open` to capture builder lines
-only from the first `F2`, or `off`) and `handwave/input/allow_collapsed_ctrl_click` (turn it off when your game uses
-`Ctrl+Click` itself).
+In a debug build, the idle overlay skips HUD layout and checks its files every half second. Live Tracking starts
+off each run. Only the player can turn it on. Set `handwave/provenance/mode` to `always`, `on_open` (capture builder
+lines from the first `F2`) or `off`. Turn off `handwave/input/allow_collapsed_ctrl_click` if your game uses `Ctrl+Click` itself.
 
 ---
 
@@ -256,9 +243,11 @@ or pad buttons in the project.
 | When | Input | What it does |
 |---|---|---|
 | Always | `F2` | Open the HUD (Compact Playtest, or Tools if chosen last) or collapse it |
+| | `F6` | Open Ask. **Live Track** shows your coordinates and shares changes through `live_state.json` up to once a second with the HUD closed. Choose **Stop tracking** in the same panel. It starts off each run |
 | | `F4` (`handwave_mark_moment`) | Mark moment: saves the frame and where you stand with no pause. Toast offers optional `Add note` |
 | | `Ctrl+Click` | Pin a note on the thing under the cursor: type, `Enter`. Collapsed too, unless `handwave/input/allow_collapsed_ctrl_click` is off |
-| HUD open | middle-click | Pin a note, as `Ctrl+Click` (collapsed, a middle click is always the game's) |
+| HUD open | `Guide` | Start a **World Beacon** from Review pins, a Todo step or an Ask reply with a 3D destination. Follow the gold arrow and distance with `F2` closed. Choose `Stop beacon` on the bar to clear it |
+| | middle-click | Pin a note, as `Ctrl+Click` (collapsed, a middle click is always the game's) |
 | | `Ctrl+Click` on a `#N` disc | Re-open that pin's note (empty + `Enter` deletes it) |
 | | `Ctrl+Right-Click` on a disc | Delete the pin (anywhere else the click is the game's) |
 | | `F2` held + `Backspace` | Delete the last pin of this scene |
@@ -374,7 +363,7 @@ godot --headless --path demo res://demo_main.tscn -- --handwave-selfcheck
 | `addons/handwave_gd/handwave_light.gd`, `handwave_overlap.gd`, `handwave_matte.gd`, `handwave_scrubber.gd` | Sensors: light meter, geometry overlaps, 9x9 loupe, 120-frame replay |
 | `addons/handwave_gd/handwave_pins.gd`, `handwave_patch.gd`, `handwave_ticket.gd`, `handwave_repro.gd` | Pins, live patch, ticket bundles, repro |
 | `addons/handwave_gd/handwave_zones.gd` | `4 Wire` trigger volumes, behavior metadata, waypoints, and size handles |
-| `addons/handwave_gd/handwave_mirror.gd`, `handwave_checklist.gd` | Live Agent Mirror (`live_state.json`, `proposals.json`) and Playtest Todo (`checklist.json`) |
+| `addons/handwave_gd/handwave_mirror.gd`, `handwave_beacon.gd`, `handwave_checklist.gd` | World Beacons, Live Tracking, Live Agent Mirror (`live_state.json`, `proposals.json`) and Playtest Todo (`checklist.json`) |
 | `addons/handwave_gd/handwave_thumbs.gd`, `handwave_tags.gd`, `handwave_catalog.gd` | Prop previews, tags, and zero-config project scanner |
 | `addons/handwave_gd/plugin.gd`, `editor/` | Editor plugin, export stripper, bridge (`bridge.gd`, `apply.gd`), `Handwave` bottom panel (`pins_panel.gd`, `edits_panel.gd`, `patch_ops.gd`) |
 | `addons/handwave_gd/cli/` | Stdlib-only Python CLI (`handwave.py`, `patch.py`, `promote.py`, `tscn.py`, `mirror.py`, `checklist.py`, `editor.py`, `init.py`, `brief.py`, `dropin.py`, `editor_check.py`) |

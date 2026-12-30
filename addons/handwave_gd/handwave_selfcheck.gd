@@ -54,6 +54,7 @@ const Thumbs := preload("res://addons/handwave_gd/handwave_thumbs.gd")
 const Catalog := preload("res://addons/handwave_gd/handwave_catalog.gd")
 const Zones := preload("res://addons/handwave_gd/handwave_zones.gd")
 const Ticket := preload("res://addons/handwave_gd/handwave_ticket.gd")
+const Beacon := preload("res://addons/handwave_gd/handwave_beacon.gd")
 const Mirror := preload("res://addons/handwave_gd/handwave_mirror.gd")
 const Checklist := preload("res://addons/handwave_gd/handwave_checklist.gd")
 const Inbox := preload("res://addons/handwave_gd/handwave_inbox.gd")
@@ -61,7 +62,7 @@ const Bookmarks := preload("res://addons/handwave_gd/handwave_bookmarks.gd")
 const Repro := preload("res://addons/handwave_gd/handwave_repro.gd")
 
 const AT := Vector3(0.0, -500.0, 0.0)  # where the fixtures stand
-const CORE := ["adapter", "bookmarks", "catalog", "checklist", "gizmo", "inbox", "light", "matte", "overlap", "overlay", "patch", "mirror", "pick", "pins", "repro", "scrubber", "selfcheck", "src", "tags", "theme", "thumbs", "ticket", "ui", "zones"]
+const CORE := ["adapter", "beacon", "bookmarks", "catalog", "checklist", "gizmo", "inbox", "light", "matte", "overlap", "overlay", "patch", "mirror", "pick", "pins", "repro", "scrubber", "selfcheck", "src", "tags", "theme", "thumbs", "ticket", "ui", "zones"]
 
 class FixtureAdapter extends HandwaveAdapter:
 	## The picker's checks: three props in a folder of the selfcheck's own, and two actors made of a 4 x 4 texture.
@@ -358,8 +359,8 @@ static func checks(owner: Node) -> void:
 	lamp.shadow_enabled = false
 
 	# 8. Keys, the patch's absolute writes with their way back, and the files.
-	_ok("key: cat:id@x,y,z at 2 decimals", Src.key_for("kb3d", "STP_Lantern_A", Vector3(-3.2, 0.1, 1.6)) == "kb3d:STP_Lantern_A@-3.20,0.10,1.60",
-			Src.key_for("kb3d", "STP_Lantern_A", Vector3(-3.2, 0.1, 1.6)))
+	_ok("key: cat:id@x,y,z at 2 decimals", Src.key_for("prop", "Kit_Lantern_A", Vector3(-3.2, 0.1, 1.6)) == "prop:Kit_Lantern_A@-3.20,0.10,1.60",
+			Src.key_for("prop", "Kit_Lantern_A", Vector3(-3.2, 0.1, 1.6)))
 	var index := Src.index(view, Pick.gather(view))
 	var cube_key := String((cube.get_meta(&"src") as Dictionary).key)
 	_ok("index: the cube is box:Cube@0.00,-500.00,0.00", cube_key == "box:Cube@0.00,-500.00,0.00" and index.get(cube_key) == cube, cube_key)
@@ -566,15 +567,24 @@ static func _check_view_pin(hand: Node, ui: Ui, cube: Node3D) -> void:
 
 static func _check_seam(view: Dictionary, world: Node3D, cube: Node3D) -> void:
 	# 10. The adapter seam: the core names no game class, the theme takes overrides, the bakes' two entry points hold.
-	var banned := ["Fun" + "PassTheme", "World" + "Town", "Interior" + "TestRooms", "Side" + "Fight", "Fight" + "Lab", "res://" + "game/"]
+	var classes := PackedStringArray()
+	for entry: Dictionary in ProjectSettings.get_global_class_list():
+		if not String(entry.path).begins_with("res://addons/handwave_gd/"):
+			classes.append(String(entry.class))
+	var external := RegEx.create_from_string(r"(?m)(?:^|\s)(?:is |as |extends |: )?(" + "|".join(classes) + r")\s*\.") if not classes.is_empty() else null
+	var fixed_load := RegEx.create_from_string(r"""\b(?:pre)?load\(\s*["']res://(?!addons/handwave_gd/)[^"']+["']\s*\)""")
 	var found: PackedStringArray = []
 	for name: String in CORE:
 		var text := FileAccess.get_file_as_string("res://addons/handwave_gd/handwave_%s.gd" % name)
 		if text == "":
 			found.append("handwave_%s.gd: unreadable" % name)
-		for word: String in banned:
-			if word in text:
-				found.append("handwave_%s.gd: %s" % [name, word])
+		if fixed_load.search(text) != null:
+			found.append("handwave_%s.gd: loads a project resource directly" % name)
+		var match_ := external.search(text) if external != null else null
+		if match_ != null:
+			found.append("handwave_%s.gd: %s" % [name, match_.get_string(1)])
+		if "res://" + "game/" in text:
+			found.append("handwave_%s.gd: hard-coded game path" % name)
 	_ok("seam: no core script names a game class or a game path", found.is_empty(), found)
 	var base: Adapter = Adapter.new()
 	_ok("seam: an adapter is in use, and it is a HandwaveAdapter", Adapter.active() != null and Adapter.active() is Adapter)
@@ -922,11 +932,11 @@ static func _check_picker(hand: Node, view: Dictionary, world: Node3D, cube: Nod
 	var base: Adapter = Adapter.new()
 	_ok("category: a file name gives Furniture, Containers, Lighting, Architecture", base.categorize_asset("res://kit/Table_Large.gltf") == "Furniture"
 			and base.categorize_asset("res://kit/WineBarrel_01.glb") == "Containers" and base.categorize_asset("res://kit/Lantern_Wall.tscn") == "Lighting"
-			and base.categorize_asset("res://kit/STP_Door_B.tscn") == "Architecture", base.categorize_asset("res://kit/WineBarrel_01.glb"))
+			and base.categorize_asset("res://kit/Kit_Door_B.tscn") == "Architecture", base.categorize_asset("res://kit/WineBarrel_01.glb"))
 	_ok("category: a props folder gives Props, the rest is Other", base.categorize_asset("res://kit/props/Mug.gltf") == "Props"
 			and base.categorize_asset("res://kit/Mug.gltf") == "Other", base.categorize_asset("res://kit/props/Mug.gltf"))
 	_ok("category: a word matches whole, as a plural or at a word's end, not inside another", Adapter.has_word("wooden_bookshelf_worn", ["shelf"])
-			and Adapter.has_word("STP_Pipes_A", ["pipe"]) and not Adapter.has_word("rune_tablets", ["table"]) and not Adapter.has_word("Barrel", ["bar"]))
+			and Adapter.has_word("Kit_Pipes_A", ["pipe"]) and not Adapter.has_word("rune_tablets", ["table"]) and not Adapter.has_word("Barrel", ["bar"]))
 	_ok("actors: the defaults have no catalog and make no actor", base.actor_catalog().is_empty() and base.instantiate_actor({"id": "x"}) == null)
 	var project := Adapter.active()  # the game's own adapter, when it has one: every prop has a category, every actor can be made
 	var uncategorized: PackedStringArray = []
@@ -1408,7 +1418,7 @@ static func _check_v03(hand: Node, ui: Ui, view: Dictionary, world: Node3D, cube
 	ui._drawer_sig = ""
 	ui.refresh(0.0)
 	var row: Node = ui._drawer_rows.get_child(ui._drawer_rows.get_child_count() - ui._drawer_rows.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion()).size())
-	_ok("drawer: the Pins pill opens it, and a row has its tick, target, star (Save as View: the pin has a 3D camera), pencil, cross and Bug pills", ui._drawer.visible and names.call(row).slice(1) == ["✓", "⌖", "☆", "✎", "×", "Bug"],
+	_ok("drawer: the Pins pill opens it, and a row has its Guide, tick, target, star (Save as View: the pin has a 3D camera), pencil, cross and Bug pills", ui._drawer.visible and names.call(row).slice(1) == ["Guide", "✓", "⌖", "☆", "✎", "×", "Bug"],
 			names.call(row))
 	hand.frame_pin(pin_id)
 	var framed: bool = hand.stage and hand._pin_focus == pin_id and (hand._stage_cam.global_position as Vector3).is_equal_approx(AT + Vector3(2, 0, 4))
@@ -4454,6 +4464,10 @@ static func _check_hw5(hand: Node, ui: Ui, view: Dictionary, world: Node3D, cube
 		var hit: Dictionary = Pick.cast(view, hand.nodes, AT + here + Vector3(0.0, 0.0, 6.0), Vector3.FORWARD)[0]
 		hand._lock(hand._target(hit, 0, 1))
 		var key := String(hand.locked.key)
+		var guide := Beacon.new()
+		_ok("beacon: a batch key points to the piece in world space and rejects a missing piece",
+				guide.start(hand, {"target": key}) and guide.at.is_equal_approx(batch.to_global(pieces[1].origin))
+				and not Beacon.new().start(hand, {"target": key.get_slice("#", 0) + "#99"}), [key, guide.at])
 		hand.duplicate_locked()
 		var twin: Node3D = hand.locked.subject
 		hand.gizmo.place(view, hand._anchor(hand.locked))
@@ -5125,8 +5139,111 @@ static func _check_hw6_live(hand: Node, ui: Ui) -> void:
 	hand._undo.clear()
 	hand._redo.clear()
 	ui.toast_left = 0.0
+	await _check_navigation(hand, ui)
 	await _check_todo_live(hand, ui)
 	await _check_inbox_live(hand, ui)
+
+
+static func _button(root: Node, label: String) -> Button:
+	for b: Button in root.find_children("*", "Button", true, false):
+		if b.text == label:
+			return b
+	return null
+
+
+static func _check_navigation(hand: Node, ui: Ui) -> void:
+	var tree := hand.get_tree()
+	var cam := hand.view.get("cam") as Camera3D
+	if cam == null:
+		return
+	var home := cam.global_transform
+	var dest := home * Vector3(0, 0, -4)
+	var moment := {"kind": "moment", "player": {"position": Pins.v3(dest)}, "camera": {"position": Pins.v3(home.origin)}}
+	_ok("beacon: a moment leads to the player even with a separate camera",
+			Beacon.pin_point(moment).distance_to(dest) < 0.001 and not Beacon.can_guide({"hit": {"position2d": [10, 20]}}))
+	var guide := Beacon.new()
+	var size := Vector2(tree.root.size)
+	var inset := Vector2(80, 50)
+	guide.at = dest
+	var projected: Dictionary = guide.project(hand.view, size, inset)
+	guide.at = home * Vector3(-8, 0, 1)
+	var behind := guide.project(hand.view, size, inset)
+	guide.at = home * Vector3(25, 0, -2)
+	var right := guide.project(hand.view, size, inset)
+	_ok("beacon: in view, off to the right and behind to the left project inside the window without reversing",
+			projected.get("arrow") == Vector2.ZERO and behind.arrow.x < 0 and right.arrow.x > 0
+			and is_equal_approx(behind.point.x, inset.x) and is_equal_approx(right.point.x, size.x - inset.x), [projected, behind, right])
+	var was_tools: bool = hand.tools
+	hand.set_tools(false, false)
+	hand.set_open(true)
+	await _frames(tree, 2)
+	var key := String(hand.scene.key)
+	var id: int = hand.pins.next_id()
+	hand.pins.put({"id": id, "status": "open", "source": "agent", "note": "test guide", "scene": hand.scene.duplicate(),
+			"tags": [], "hit": {"position": Pins.v3(dest)}})
+	var starts: bool = hand.guide_to({"pin": id})
+	var refused: bool = not hand.guide_to({"scene": "elsewhere", "pin": id})
+	var live: Dictionary = hand._live_state()
+	hand.set_open(false)
+	var mirror: Mirror = hand.mirror
+	var before := mirror.writes
+	ui.toast_left = 0.0
+	await _frames(tree, 3)
+	_ok("beacon: QA pin works with F2 closed, no telemetry, a wrong scene leaves the destination alone",
+			starts and refused and live.get("beacon", {}).get("pin") == id and ui.visible and not hand.stage
+			and cam.global_transform == home and mirror.writes == before and not hand.tracking and not tree.paused, [live.get("beacon"), starts, refused])
+	hand.open_ask()
+	await _frames(tree, 2)
+	ui._track_pill.pressed.emit()
+	hand.close_ask()
+	var doc: Dictionary = Pins.read_json(mirror.state_path()).doc
+	var sample: Dictionary = doc.get("tracking", {})
+	var player := tree.get_first_node_in_group(&"player") as CharacterBody3D
+	var matches := func(field: String, expected: Vector3) -> bool:
+		var v: Array = sample.get(field, [])
+		return v.size() == 3 and Vector3(v[0], v[1], v[2]).distance_to(expected) < 0.001
+	var pose_ok: bool = player == null or (matches.call("pos", player.global_position) and matches.call("velocity", player.velocity)
+			and matches.call("facing", -player.global_basis.z.normalized()))
+	var next: Dictionary = mirror._last.duplicate(true)
+	next.tracking = {"pos": [1, 2, 3]}
+	var ms := mirror._state_ms
+	var cap := not mirror.write_state(next, false, ms + 999) and mirror.write_state(next, false, ms + 1000)
+	_ok("track: F6 toggle publishes player and guide at most once a second with F2 closed, no camera, zone or proposal data",
+			hand.tracking and not doc.mode.open and pose_ok and cap and not mirror.write_state(next, false, ms + 2000)
+			and doc.camera == null and doc.zones == [] and doc.proposals == [] and doc.has("beacon"), [sample, pose_ok, cap])
+	hand.toggle_tracking()
+	var stopped: Dictionary = Pins.read_json(mirror.state_path()).doc
+	hand.resolve_pin(id)
+	await _frames(tree, 2)
+	_ok("track: stop clears player data immediately, resolving the guided pin clears its beacon",
+			not stopped.has("tracking") and not stopped.has("beacon") and not stopped.mode.open and hand.beacon == null)
+	hand.pins.remove(id)
+	var mover := Node3D.new()
+	mover.name = "WalkTarget"
+	tree.current_scene.add_child(mover)
+	var follows: bool = hand.guide_to({"scene": key, "target": String(mover.get_path())})
+	mover.global_position = dest + Vector3.RIGHT
+	await _frames(tree, 2)
+	follows = follows and hand.beacon != null and hand.beacon.at == mover.global_position
+	var same_scene: Dictionary = hand.scene
+	hand.scene = same_scene.duplicate()
+	hand.scene.room = "different-room"
+	var different_room: bool = hand.beacon != null and not hand.beacon.update(hand)
+	hand.scene = same_scene
+	hand.set_open(true)
+	await _frames(tree, 2)
+	var stop := _button(ui._compact, "Stop beacon")
+	if stop != null:
+		stop.pressed.emit()
+	_ok("beacon: changing rooms invalidates the guide and Compact Playtest can stop it without touching the target",
+			different_room and stop != null and hand.beacon == null and mover.is_inside_tree())
+	follows = follows and hand.guide_to({"target": String(mover.name)})
+	mover.queue_free()
+	await _frames(tree, 3)
+	_ok("beacon: a target path follows its node and clears when the node leaves the tree", follows and hand.beacon == null)
+	hand.set_open(true)
+	hand.set_tools(was_tools, false)
+	ui.toast_left = 0.0
 
 
 static func _check_todo_live(hand: Node, ui: Ui) -> void:
@@ -5147,9 +5264,12 @@ static func _check_todo_live(hand: Node, ui: Ui) -> void:
 	hand.set_open(true)
 	await _frames(tree, 3)
 	var quiet_empty: bool = not ui._todo_pill_compact.visible and not ui._todo.visible and not ui._todo_peek.visible
+	var target := Node3D.new()
+	target.name = "ChecklistCrate"
+	tree.current_scene.add_child(target)
 	var doc := {"version": 1, "rev": 1, "title": "Selfcheck Run", "by": "agent", "items": [
 		{"id": "t1", "text": "Walk into LanternZone", "status": "pending", "scene": String(hand.scene.get("key", ""))},
-		{"id": "t2", "text": "Confirm FloatingCrate sits on floor", "status": "pending", "target": "FloatingCrate"},
+		{"id": "t2", "text": "Confirm the crate sits on the floor", "status": "pending", "target": String(target.name)},
 		{"id": "t3", "text": "Check west nook light", "status": "pending"},
 	]}
 	Pins.write_atomic(cl_path, JSON.stringify(doc, "  ", false))
@@ -5157,9 +5277,16 @@ static func _check_todo_live(hand: Node, ui: Ui) -> void:
 	ui.todo_open = true
 	await _frames(tree, 3)
 	var shown_compact: bool = ui._todo_pill_compact.visible and ui._todo_pill_compact.text == "Todo (0/3)" and ui._todo.is_visible_in_tree() and ui._todo_rows.get_child_count() == 3
+	var guide := _button(ui._todo_rows.get_child(1), "Guide")
+	if guide != null:
+		guide.pressed.emit()
+	var guided: bool = hand.beacon != null and hand.beacon.todo_id == "t2" and not hand.stage and not tree.paused
+	ui.todo_open = true
 	var passed_ok: bool = hand.check_todo("t1", "passed")
 	var failed_ok: bool = hand.fail_todo("t2")
 	await _frames(tree, 2)
+	_ok("beacon: Guide on a pending checklist target keeps the camera live and Fail ends the guide", guided and hand.beacon == null)
+	target.queue_free()
 	var draft_ok: bool = String(hand._pin_draft.get("todo_id", "")) == "t2" and ui._pin.is_visible_in_tree()
 	hand.commit_pin("still floating 1m up")
 	await _frames(tree, 3)
@@ -5235,11 +5362,20 @@ static func _check_inbox_live(hand: Node, ui: Ui) -> void:
 	var req_msgs: Array = (req_doc as Dictionary).get("messages", []) if req_doc is Dictionary else []
 	hand.close_ask()
 	var with_reply: Array = req_msgs.duplicate(true)
-	with_reply.append({"id": "m2", "from": "agent", "by": "agent", "text": "Sent warm fill proposal p1", "time": "2026-12-18T15:00:05Z", "reply_to": String(sent.get("id", "m1")), "proposal": "p1"})
+	with_reply.append({"id": "m2", "from": "agent", "by": "agent", "text": "Sent warm fill proposal p1", "time": "2026-12-18T15:00:05Z", "reply_to": String(sent.get("id", "m1")), "proposal": "p1", "pin": sent_pin_id})
 	Pins.write_atomic(req_path, JSON.stringify({"version": 1, "rev": 2, "written": "2026-12-18T15:00:05Z", "messages": with_reply}, "  ", false))
 	hand._poll_files()
 	await _frames(tree, 2)
 	var reply_ok: bool = hand.inbox.unread == 1 and "Sent warm fill proposal p1" in ui._toast_label.text and ui._toast_button.visible and ui._toast_button.text == "Open"
+	hand.open_ask()
+	await _frames(tree, 2)
+	var walk := _button(ui._ask_rows, "Guide")
+	if walk != null:
+		walk.pressed.emit()
+	_ok("beacon: a reply's Guide follows the referenced pin and closes Ask without StageCam",
+			hand.beacon != null and hand.beacon.pin_id == sent_pin_id and not hand.stage and not ui.ask_open)
+	hand.stop_beacon()
+	hand.close_ask()
 	# Pending proposal in Compact Playtest: hidden ghosts until Review/pill clicked, then card + Dismiss work in Playtest.
 	var sc_key := String(hand.scene.get("key", ""))
 	Pins.write_atomic(prop_path, JSON.stringify({"version": 1, "rev": 1, "proposals": [

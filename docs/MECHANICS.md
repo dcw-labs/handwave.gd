@@ -376,21 +376,36 @@ and each distinct light. A new copy of an asset starts at the manifest's `scale`
   pulse along the wire (else along the path) for 1.2 s and shows the line. Nothing is written.
 - handwave.gd does not run behaviour. It writes metadata; the game reads it.
 
+## World Beacons
+
+Choose `Guide` from a pin, a pending Todo step or an Ask reply. This replaces the current destination only if
+the new one resolves in the current 3D scene and room. A hit stays at its recorded position. A moment uses the
+player’s recorded position when available, falling back to the camera. A named target follows its node.
+A weak reference lets the game free that node normally.
+
+The HUD projects the point into the game viewport. A diamond marks a visible point. A screen-edge arrow
+indicates the direction to turn, including when the point is behind the camera. Distance uses the player or,
+if no player is available, the camera. These are straight-line distances. The guide works with F2 closed.
+`Stop beacon` clears it. Leaving the room, removing the target or completing the pin or step also clears it.
+
 ## The Live Agent Mirror: state and proposals
 
 - **When.** At each poll (every 0.5 s) while the overlay is open, `handwave_mirror.gd` looks at
   `proposals.json` (one `stat`; its text is read only when its modified time moved) and hands the overlay's
-  snapshot to `write_state()`. Collapsed, neither happens.
-- **`live_state.json`** is written only when the snapshot is another one than the last written, and 500 ms or
-  more after the last write. `rev` goes on from the file's own `rev`, so it never goes down across runs. Closing
-  the overlay writes once more (`mode.open` false). Leaving the tree writes the last snapshot with `running`
-  false. `pid` is the game's process: a reader on the same machine tells a crashed game from a running one (not
+  snapshot to `write_state()`. Closing F2 ends proposal polling.
+- **Live Tracking** starts off each run. Choose `F6 → Live Track` to see coordinates and share the player’s
+  position, facing and body velocity when available. With F2 closed, only this option samples the player at
+  up to 1 Hz. The snapshot skips camera, target, zone and proposal inspection. A chosen guide contributes
+  its label, destination and distance. `F6 → Stop tracking` immediately removes the tracking fields.
+- **`live_state.json`** is written only on change, at up to 2 Hz while open. Mode changes write immediately.
+  Each write increments the file's `rev` under its lock. Closing the overlay sets `mode.open` false.
+  Leaving the tree writes the last snapshot with `running` false. `pid` is the game's process: a reader on the same machine tells a crashed game from a running one (not
   on Windows).
 - **What is in it** is what the HUD shows: nothing is measured for it. A zone's `pos` is where it stood at the
   last walk of the world. `target_ok` is the same lookup the wires use; `target_status` and
   `target_reason` are `action_compatible()`'s answer for the node found.
 - **Stale.** `handwave.py state` and the MCP snapshot call a state stale when there is no file, `running` is
-  false, the process is gone, or `mode.open` is false. They still return it, with the reason.
+  false, the process is gone, or `mode.open` is false and `tracking` is absent. They still return it, with the reason.
 - **A proposal** is a section-shaped patch with `status: "pending"`. The overlay shows the first pending one
   whose `scene` is the scene key on screen; the others wait. Its ghosts are built again when the proposal, the
   scene or the world is another one.
@@ -540,7 +555,7 @@ pills.
   imports none of the pictures written there.
 - Timers are wall-clock: the poll, the save and the re-apply keep time while the tree is paused, in a hit-stop
   (`Engine.time_scale` 0) and at a low frame rate.
-- Collapsed, the overlay walks nothing, casts nothing and lays out no HUD. Every 0.5 s it does one `stat` of the
+- Collapsed and idle, the overlay walks nothing, casts nothing and lays out no HUD. Every 0.5 s it does one `stat` of the
   patch file and one of the pins file (the text is read only when the modified time changed, or the file was
   written in the last 2 s), and, when the tree changed, finds the view and the scene's key again without walking
   the world. The world is walked when `F2` opens, when a patch is put on, and when the running scene is another

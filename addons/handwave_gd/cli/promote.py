@@ -65,8 +65,7 @@ JITTER_DEG = 0.1
 COLOR_NEAR = 0.02  # per channel, 0..1
 # helper -> index of each argument an edit can rewrite; turn_deg: the helper takes degrees
 HELPERS = {
-    "_put_rst": {"at": 2, "turn": 3, "sc": 4, "blocks": 5}, "_put_ph": {"at": 2, "turn": 3, "sc": 4, "blocks": 5},
-    "_put_quat": {"at": 2, "turn": 3, "sc": 4, "blocks": 5}, "_put_model": {"at": 2, "turn": 3, "sc": 4, "blocks": 5},
+    "_put_model": {"at": 2, "turn": 3, "sc": 4, "blocks": 5},
     "_put_prefab": {"at": 2, "turn": 3, "sc": 4, "blocks": 5, "turn_deg": True},
     "_put_npc": {"at": 3, "blocks": 5}, "_box": {"at": 3},
     "_omni": {"at": 2, "color": 3, "energy": 4, "range": 5, "shadow": 6},
@@ -1044,7 +1043,7 @@ FIXTURE_TSCN = '''[gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://x.gltf" id="1_a"]
 
-[node name="TestRooms" type="Node3D"]
+[node name="SampleRooms" type="Node3D"]
 
 [node name="Inn" type="Node3D" parent="."]
 
@@ -1053,7 +1052,7 @@ FIXTURE_TSCN = '''[gd_scene format=3]
 [node name="Stool" type="Node3D" parent="Inn/Props" instance=ExtResource("1_a")]
 transform = Transform3D(0.66, 0, 0, 0, 0.66, 0, 0, 0, 0.66, -2.82, 0, -2.02)
 metadata/src = {
-"asset": "res://game/kit_rst/Stool.gltf",
+"asset": "res://sample/furniture/Stool.gltf",
 "at": "build_rooms.gd:3<20",
 "cat": "prop",
 "fn": "_build_inn",
@@ -1065,7 +1064,7 @@ metadata/src = {
 [node name="Chair" type="Node3D" parent="Inn/Props" instance=ExtResource("1_a")]
 transform = Transform3D(0.12368, 0, 0.64831, 0, 0.66, 0, -0.64831, 0, 0.12368, -1.26, 0, 0.72)
 metadata/src = {
-"asset": "res://game/kit_rst/Chair.gltf",
+"asset": "res://sample/furniture/Chair.gltf",
 "at": "build_rooms.gd:4<20",
 "cat": "prop",
 "fn": "_build_inn",
@@ -1077,7 +1076,7 @@ metadata/src = {
 [node name="Lamp" type="Node3D" parent="Inn/Props" instance=ExtResource("1_a")]
 transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, -1.82, 0.91, -2.4)
 metadata/src = {
-"asset": "res://game/kit_rst/Lamp.gltf",
+"asset": "res://sample/furniture/Lamp.gltf",
 "at": "build_rooms.gd:5<20",
 "cat": "prop",
 "fn": "_build_inn",
@@ -1101,7 +1100,7 @@ metadata/src = {
 [node name="Mayor" type="Node3D" parent="Inn/Props"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0, -0.52)
 metadata/src = {
-"asset": "res://game/art/hd/mayor/anim/idle_SE.png",
+"asset": "res://sample/art/hd/mayor/anim/idle_SE.png",
 "at": "build_rooms.gd:7<40",
 "cat": "npc",
 "fn": "_build_inn",
@@ -1112,7 +1111,7 @@ metadata/src = {
 
 [node name="Barrel" type="Node3D" parent="Inn/Props" instance=ExtResource("1_a")]
 metadata/src = {
-"asset": "res://game/props_ph/wine_barrel_01/wine_barrel_01.gltf",
+"asset": "res://sample/models/wine_barrel_01/wine_barrel_01.gltf",
 "at": "build_rooms.gd:8<20",
 "cat": "prop",
 "fn": "_build_inn",
@@ -1124,24 +1123,25 @@ metadata/src = {
 
 FIXTURE_BUILDER = '''extends Node
 func _build_inn() -> void:
-	_put_rst(props, "Stool", Vector3(-2.82, 0.0, -2.02), 0.12, 0.66, true)
-	_put_rst(props, "Chair", Vector3(-1.26, 0.0, 0.72), PI * 0.44, 0.66, true)
-	_put_rst(props, "Lamp", Vector3(-1.82, bar_top - 0.008, -2.40), 0.0, 0.7, false)
+	_put_furniture(props, "Stool", Vector3(-2.82, 0.0, -2.02), 0.12, 0.66, true)
+	_put_model(props, "Chair", Vector3(-1.26, 0.0, 0.72), PI * 0.44, 0.66, true)
+	_put_furniture(props, "Lamp", Vector3(-1.82, bar_top - 0.008, -2.40), 0.0, 0.7, false)
 	_omni(lts, "BarLamp", Vector3(-1.82, 1.38, -2.35), GameTheme.LAMP_AMBER, 2.6, 5.4, true)
 	_put_npc(npcs, "Mayor", "mayor", Vector3(-0.95, 0.0, -0.52), "SE", true)
-	_put_ph(props, "wine_barrel_01", Vector3(0.0, 0.0, 0.0), 0.2, 0.56, true)
+	_put_asset(props, "wine_barrel_01", Vector3(0.0, 0.0, 0.0), 0.2, 0.56, true)
 '''
 
 FIXTURE_CONFIG = {
     "scenes": ["levels/test_rooms.tscn"], "source_roots": ["tools", "game"], "theme": "game/theme.gd",
-    "prop_helpers": [[r"/kit_rst/([^/]+)\.gltf$", "_put_rst", False], [r"/props_ph/([^/]+)/\1\.gltf$", "_put_ph", False],
-                     [r"/kit/props/([^/]+)\.gltf$", "_put_quat", False], [r"/prefabs/([^/]+)\.tscn$", "_put_prefab", True]],
+    "helpers": {name: {"at": 2, "turn": 3, "sc": 4, "blocks": 5} for name in ("_put_furniture", "_put_asset", "_put_prop")},
+    "prop_helpers": [[r"/furniture/([^/]+)\.gltf$", "_put_furniture", False], [r"/models/([^/]+)/\1\.gltf$", "_put_asset", False],
+                     [r"/kit/props/([^/]+)\.gltf$", "_put_prop", False], [r"/prefabs/([^/]+)\.tscn$", "_put_prefab", True]],
 }
 
 FIXTURE_THEME = '''class_name GameTheme
 const BLACK_STONE := Color8(6, 9, 13)
 const LAMP_AMBER := Color(1.0, 0.72, 0.36)  # gas lamps
-const FURNACE_AMBER := Color(1.0, 0.46, 0.13)
+const SUNSET_AMBER := Color(1.0, 0.46, 0.13)
 const LAMP := LAMP_AMBER
 '''
 
@@ -1176,32 +1176,32 @@ def selftest():
             "add": [
                 {"id": "a1", "cat": "light", "type": "omni", "pos": [-0.825, 1.6, 0.83], "energy": 1.5, "range": 5.0,
                  "attenuation": 1.48, "color": "#ffb85c", "shadow": False},
-                {"id": "a2", "cat": "prop", "asset": "res://game/kit/props/Bag.gltf", "pos": [-4.021, -0.01, -0.599],
+                {"id": "a2", "cat": "prop", "asset": "res://sample/kit/props/Bag.gltf", "pos": [-4.021, -0.01, -0.599],
                  "rot_deg": [0.0, -94.588, 0.0], "scale": [0.7, 0.7, 0.7], "ground": True},
                 {"id": "a3", "cat": "light", "pos": [0.0, 2.0, 0.0], "color": "#123456", "energy": 1.0, "range": 3.0},
-                {"id": "a4", "cat": "actor", "actor_id": "smith", "facing": "SE", "asset": "res://game/art/hd/smith/anim/idle_SE.png",
+                {"id": "a4", "cat": "actor", "actor_id": "smith", "facing": "SE", "asset": "res://sample/art/hd/smith/anim/idle_SE.png",
                  "pos": [-0.62, 0.004, -1.62], "rot_deg": [0, 0, 0], "scale": [1, 1, 1], "ground": True},
-                {"id": "a5", "cat": "actor", "actor_id": "gus", "facing": "SW", "asset": "res://game/art/gus/anim/idle_SW.png",
+                {"id": "a5", "cat": "actor", "actor_id": "baker", "facing": "SW", "asset": "res://sample/art/baker/anim/idle_SW.png",
                  "pos": [1.54, 0.28, -2.04], "rot_deg": [0, 30.0, 0], "scale": [1, 1, 1], "ground": True, "sprite_scale": 1.8},
-                {"id": "a6", "cat": "actor", "actor_id": "3d_hero", "facing": "S", "asset": "res://game/art/actors/hero/hero.glb",
+                {"id": "a6", "cat": "actor", "actor_id": "3d_hero", "facing": "S", "asset": "res://sample/art/actors/hero/hero.glb",
                  "pos": [0.5, 0.0, 0.5], "rot_deg": [0, 90.0, 0], "scale": [1, 1, 1], "ground": True},
             ],
-            "swap": {"prop:wine_barrel_01@0.00,0.00,0.00": "res://game/props_ph/barrel_stove/barrel_stove.gltf"},
+            "swap": {"prop:wine_barrel_01@0.00,0.00,0.00": "res://sample/models/barrel_stove/barrel_stove.gltf"},
             "env": {"ambient_energy": 0.3, "sun_energy": 0.7},
         }
         other = {"set": {"prop:Lantern_A@3.00,0.10,4.12": {"pos": [4.4, 0.1, 3.3]}}, "add": [], "swap": {}, "env": {}}
-        doc = {"version": 1, "rev": 72, "by": "matt-runtime", "scenes": {"TestRooms/Inn": inn, "Station": other}}
+        doc = {"version": 1, "rev": 72, "by": "handwave-runtime", "scenes": {"SampleRooms/Inn": inn, "Plaza": other}}
         patch.write(os.path.join(folder, "handwave_patch.json"), doc)
         patch.write(os.path.join(folder, "annotations.json"), {"version": 1, "pins": [{
-            "id": 3, "scene": {"key": "Station"},
-            "hit": {"path": "/root/Station/Lantern", "src": {"key": "prop:Lantern_A@3.00,0.10,4.12",
-                                                                   "at": "bake_x.gd:12", "fn": "_station", "cat": "prop",
+            "id": 3, "scene": {"key": "Plaza"},
+            "hit": {"path": "/root/Plaza/Lantern", "src": {"key": "prop:Lantern_A@3.00,0.10,4.12",
+                                                                   "at": "bake_x.gd:12", "fn": "_plaza", "cat": "prop",
                                                                    "id": "Lantern_A"},
                     "node_transform": {"origin": [3.0, 0.1, 4.12], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1]}}}]})
 
         buf = io.StringIO()
         with redirect_stdout(buf):
-            count = plan(folder, repo, "TestRooms/Inn")
+            count = plan(folder, repo, "SampleRooms/Inn")
         text = buf.getvalue()
         blocks = {b.split("\n")[0].strip(): b for b in re.split(r"\n(?=  (?:SET|ADD|SWAP|ENV|THEN) )", text)}
 
@@ -1210,23 +1210,23 @@ def selftest():
 
         check("plan counts the scene's entries", count == 15)
         said = []
-        plan_set(repo, build_index(repo, folder), {}, "TestRooms/Inn", "ui:Badge@300.00,200.00,0.00", {"pos": [320.0, 210.0], "rot_deg": 15.0}, said.append)
+        plan_set(repo, build_index(repo, folder), {}, "SampleRooms/Inn", "ui:Badge@300.00,200.00,0.00", {"pos": [320.0, 210.0], "rot_deg": 15.0}, said.append)
         check("a 2D or UI set: a note with its values, no builder edit", any("2D or UI" in line for line in said)
               and any("[320.0, 210.0]" in line for line in said) and not any("EDIT" in line for line in said))
-        check("plan leaves other scenes out", "Station" not in text and "Lantern_A" not in text)
+        check("plan leaves other scenes out", "Plaza" not in text and "Lantern_A" not in text)
         said = []
         index = build_index(repo, folder)
-        plan_set(repo, index, {}, "TestRooms/Inn", "prop:Lamp@-1.82,0.91,-2.40", {"delete": True, "pos": [0.0, 0.0, 0.0]}, said.append)
+        plan_set(repo, index, {}, "SampleRooms/Inn", "prop:Lamp@-1.82,0.91,-2.40", {"delete": True, "pos": [0.0, 0.0, 0.0]}, said.append)
         check("delete: a builder-made node is a DELETE line with the script and the line of its call, and no EDIT",
               any(line.strip().startswith("DELETE  tools/art/build_rooms.gd:5") for line in said) and any("node  Inn/Props/Lamp" in line for line in said)
               and any(line.strip().startswith("now   ") and "Lamp" in line for line in said) and not any("EDIT" in line for line in said)
               and any("do not matter once it is gone: pos" in line for line in said))
         said = []
-        plan_set(repo, index, {}, "TestRooms/Inn", "prop:Gone@1.00,0.00,1.00", {"delete": True}, said.append)
+        plan_set(repo, index, {}, "SampleRooms/Inn", "prop:Gone@1.00,0.00,1.00", {"delete": True}, said.append)
         check("delete: a key no node has is DELETE UNRESOLVED", any("DELETE  UNRESOLVED" in line for line in said))
         stool = block("SET prop:Stool")
         said = []
-        plan_set(repo, index, {}, "TestRooms/Inn", "npc:mayor@-0.95,0.00,-0.52", {"behaviors": {"role": "interact", "id": "mayor_talk", "once": True},
+        plan_set(repo, index, {}, "SampleRooms/Inn", "npc:mayor@-0.95,0.00,-0.52", {"behaviors": {"role": "interact", "id": "mayor_talk", "once": True},
                                                                               "waypoints": [[1.0, 0.0, 2.0], [3.0, 0.0, 2.0]]}, said.append)
         check("wire: a builder-made node's behaviour and path are NOTE lines with the two metas to set, and no EDIT",
               any('set_meta(&"handwave_behavior", {"role": "interact", "id": "mayor_talk", "once": true})' in line for line in said)
@@ -1242,17 +1242,17 @@ def selftest():
         check("hidden: delete at the call site", "DELETE builder call at tools/art/build_rooms.gd:3" in stool)
         check("hidden: no edit line", "EDIT" not in stool)
         check("set resolves node, fn and asset", "node  Inn/Props/Stool" in stool and "fn _build_inn" in stool
-              and "asset res://game/kit_rst/Stool.gltf" in stool)
+              and "asset res://sample/furniture/Stool.gltf" in stool)
         chair = block("SET prop:Chair")
         check("pos and rot_deg: the edited line",
-              '_put_rst(props, "Chair", Vector3(-1.005, 0.0, 0.491), deg_to_rad(87.96), 0.66, true)' in chair)
+              '_put_model(props, "Chair", Vector3(-1.005, 0.0, 0.491), deg_to_rad(87.96), 0.66, true)' in chair)
         check("rot: the baked yaw is shown", "(was 79.20 deg)" in chair)
         lamp = block("SET prop:Lamp")
         check("pos: y moves by the difference, an expression keeps its words",
               'Vector3(-1.5, bar_top - 0.008 + 0.1, -2.40), 0.0, 0.8, false)' in lamp)
         light = block("SET light:BarLamp")
         check("light: energy, range, shadow and theme colour in the _omni line",
-              '_omni(lts, "BarLamp", Vector3(-1.82, 1.38, -2.35), GameTheme.FURNACE_AMBER, 3.1, 6.0, false)' in light)
+              '_omni(lts, "BarLamp", Vector3(-1.82, 1.38, -2.35), GameTheme.SUNSET_AMBER, 3.1, 6.0, false)' in light)
         check("light: attenuation is a note", "omni_attenuation = 1.2" in light)
         check("light: flicker is a note with the metas to set", 'NOTE  flicker: on the light it returns, set_meta("handwave_flicker", 0.4); '
               'set_meta("handwave_flicker_style", "torch")' in light)
@@ -1265,31 +1265,31 @@ def selftest():
               '_omni(lts, "Light_a1", Vector3(-0.825, 1.6, 0.83), GameTheme.LAMP_AMBER, 1.5, 5.0, false)' in a1)
         a2 = block("ADD a2")
         check("add prop: the helper for its folder, grounded on the floor",
-              '_put_quat(props, "Bag", Vector3(-4.021, 0.0, -0.599), deg_to_rad(-94.59), 0.7, true)' in a2)
+              '_put_prop(props, "Bag", Vector3(-4.021, 0.0, -0.599), deg_to_rad(-94.59), 0.7, true)' in a2)
         check("add prop: ground and jitter are said", "floor the foot stands on" in a2 and "[jitter <1cm?]" in a2)
         a3 = block("ADD a3")
         check("a colour far from the theme is flagged", "[no theme colour" in a3 and "GameTheme.BLACK_STONE" in a3)
         a4 = block("ADD a4")
         check("add actor: a _put_npc line, its feet on the floor",
               '_put_npc(npcs, "Smith", "smith", Vector3(-0.62, 0.0, -1.62), "SE", true)' in a4 and "facing SE" in a4)
-        check("add actor: no prop helper line", "_put_scene" not in a4 and "_put_quat" not in a4)
+        check("add actor: no prop helper line", "_put_scene" not in a4 and "_put_prop" not in a4)
         a5 = block("ADD a5")
         check("add actor: a raised floor is kept, and the sprite set's size is scale_mult",
-              '_put_npc(npcs, "Gus", "gus", Vector3(1.54, 0.28, -2.04), "SW", true, false, 1.8)' in a5 and "scale_mult" in a5)
+              '_put_npc(npcs, "Baker", "baker", Vector3(1.54, 0.28, -2.04), "SW", true, false, 1.8)' in a5 and "scale_mult" in a5)
         check("add actor: a rotation is a note", "it turns by its facing" in a5)
         a6 = block("ADD a6")
         check("add actor: a 3D actor's model goes through _put_scene",
-              '_put_scene(props, "hero", "res://game/art/actors/hero/hero.glb", Vector3(0.5, 0.0, 0.5), deg_to_rad(90.00), 1.0, true, false)' in a6)
+              '_put_scene(props, "hero", "res://sample/art/actors/hero/hero.glb", Vector3(0.5, 0.0, 0.5), deg_to_rad(90.00), 1.0, true, false)' in a6)
         swap = block("SWAP prop:wine_barrel_01")
-        check("swap: old asset, new asset, call site", "REPLACE asset res://game/props_ph/wine_barrel_01/wine_barrel_01.gltf" in swap
-              and "barrel_stove.gltf" in swap and "build_rooms.gd:8" in swap and '_put_ph(..., "barrel_stove", ...)' in swap)
+        check("swap: old asset, new asset, call site", "REPLACE asset res://sample/models/wine_barrel_01/wine_barrel_01.gltf" in swap
+              and "barrel_stove.gltf" in swap and "build_rooms.gd:8" in swap and '_put_asset(..., "barrel_stove", ...)' in swap)
         check("env: both values", "ambient_light_energy = 0.3" in text and "light_energy = 0.7" in text)
 
         buf = io.StringIO()
         with redirect_stdout(buf):
             plan(folder, repo)
         check("plan with no scene prints every scene, a pin resolves a key",
-              "Station" in buf.getvalue() and "annotations.json pin #3" in buf.getvalue()
+              "Plaza" in buf.getvalue() and "annotations.json pin #3" in buf.getvalue()
               and "bake_x.gd:12" in buf.getvalue())
         buf = io.StringIO()
         with redirect_stdout(buf):
@@ -1300,14 +1300,14 @@ def selftest():
             f.write(FIXTURE_BUILDER.replace("func _build_inn", "# a new line\nfunc _build_inn"))
         buf = io.StringIO()
         with redirect_stdout(buf):
-            plan(folder, repo, "TestRooms/Inn")
+            plan(folder, repo, "SampleRooms/Inn")
         check("a moved call is found by its id and place", "DELETE builder call at tools/art/build_rooms.gd:4" in buf.getvalue()
               and "[moved: the bake saw line 3" in buf.getvalue())
         with open(os.path.join(repo, "tools/art/build_rooms.gd"), "w", encoding="utf-8") as f:
             f.write(FIXTURE_BUILDER.replace("Vector3(-1.26, 0.0, 0.72), PI * 0.44", "Vector3(-1.005, 0.0, 0.491), 1.5"))
         buf = io.StringIO()
         with redirect_stdout(buf):
-            plan(folder, repo, "TestRooms/Inn")
+            plan(folder, repo, "SampleRooms/Inn")
         stale = next((b for b in re.split(r"\n(?=  (?:SET|ADD|SWAP|ENV|THEN) )", buf.getvalue()) if "SET prop:Chair" in b), "")
         check("a call already edited is stale: no edit line", "[stale: line 4" in stale and "EDIT" not in stale)
         with open(os.path.join(repo, "tools/art/build_rooms.gd"), "w", encoding="utf-8") as f:
@@ -1316,26 +1316,26 @@ def selftest():
         before = open(os.path.join(folder, "handwave_patch.json"), encoding="utf-8").read()
         buf = io.StringIO()
         with redirect_stdout(buf):
-            snap = clear(folder, "TestRooms/Inn")
+            snap = clear(folder, "SampleRooms/Inn")
         after = patch.load_patch(folder)
         check("clear: the snapshot is in history/, named by rev and scene",
-              snap == os.path.join(folder, "history", "handwave_patch_rev72_testrooms-inn.json") and os.path.exists(snap))
+              snap == os.path.join(folder, "history", "handwave_patch_rev72_samplerooms-inn.json") and os.path.exists(snap))
         check("clear: the snapshot is the patch as it was", snap is not None and open(snap, encoding="utf-8").read() == before)
-        check("clear: the scene is gone", "TestRooms/Inn" not in after["scenes"])
-        check("clear: other scenes stay", after["scenes"].get("Station") == other)
+        check("clear: the scene is gone", "SampleRooms/Inn" not in after["scenes"])
+        check("clear: other scenes stay", after["scenes"].get("Plaza") == other)
         check("clear: rev and by", after["rev"] == 73 and after["by"] == "promote.py")
         check("clear: no .tmp left", not os.path.exists(os.path.join(folder, "handwave_patch.json.tmp")))
         buf = io.StringIO()
         with redirect_stdout(buf):
-            again = clear(folder, "TestRooms/Inn")
+            again = clear(folder, "SampleRooms/Inn")
         check("clear twice: nothing to do, nothing written", again is None and patch.load_patch(folder)["rev"] == 73)
         doc2 = patch.load_patch(folder)
         doc2["rev"] = 71  # the next clear would make rev 72's name again
-        doc2["scenes"]["TestRooms/Inn"] = inn
+        doc2["scenes"]["SampleRooms/Inn"] = inn
         with redirect_stdout(io.StringIO()):
             patch.save_patch(folder, doc2, "test")
         with redirect_stdout(io.StringIO()):
-            snap2 = clear(folder, "TestRooms/Inn")
+            snap2 = clear(folder, "SampleRooms/Inn")
         check("clear: an older snapshot is never overwritten",
               snap2 != snap and os.path.exists(snap2) and open(snap, encoding="utf-8").read() == before)
 
@@ -1349,8 +1349,8 @@ def selftest():
                 "batch:boxes@0.00,0.00,0.00~3#2": {"delete": True, "src": {"at": "build_rooms.gd:2<6", "fn": "_build_inn"}},
                 "batch:boxes@0.00,0.00,0.00~4#0": {"hidden": True},
             },
-            "add": [{"id": "a1", "cat": "prop", "asset": "res://game/kit_rst/Stool.gltf", "pos": [1.0, 0.0, 1.0], "solid": False},
-                    {"id": "a2", "cat": "prop", "asset": "res://game/kit_rst/Stool.gltf", "pos": [2.0, 0.0, 1.0], "solid": True}],
+            "add": [{"id": "a1", "cat": "prop", "asset": "res://sample/furniture/Stool.gltf", "pos": [1.0, 0.0, 1.0], "solid": False},
+                    {"id": "a2", "cat": "prop", "asset": "res://sample/furniture/Stool.gltf", "pos": [2.0, 0.0, 1.0], "solid": True}],
             "swap": {}, "env": {},
         }
         doc3 = patch.load_patch(folder)
@@ -1367,10 +1367,10 @@ def selftest():
               "UNRESOLVED" in stool and "maybe tools/art/build_rooms.gd:3" in stool and "x and z of the key are on this line" in stool)
         check("src: an entry's own src resolves it; the frame that names the id is the call, and the chain is printed outermost first",
               "UNRESOLVED" not in chair and "at    tools/art/build_rooms.gd:4" in chair and "the patch entry's src" in chair
-              and "chain tools/art/build_rooms.gd:2   func _build_inn() -> void:" in chair and "      tools/art/build_rooms.gd:4   _put_rst(props, \"Chair\"" in chair)
+              and "chain tools/art/build_rooms.gd:2   func _build_inn() -> void:" in chair and "      tools/art/build_rooms.gd:4   _put_model(props, \"Chair\"" in chair)
         check("solid: on a helper with a `blocks` argument the EDIT line sets it (false here, true for the lamp)",
-              "solid false" in chair and '_put_rst(props, "Chair", Vector3(-1.26, 0.0, 0.72), PI * 0.44, 0.66, false)' in chair
-              and '_put_rst(props, "Lamp", Vector3(-1.82, bar_top - 0.008, -2.40), 0.0, 0.7, true)' in lamp)
+              "solid false" in chair and '_put_model(props, "Chair", Vector3(-1.26, 0.0, 0.72), PI * 0.44, 0.66, false)' in chair
+              and '_put_furniture(props, "Lamp", Vector3(-1.82, bar_top - 0.008, -2.40), 0.0, 0.7, true)' in lamp)
         check("solid: on a call with no `blocks` argument a NOTE names the collider and its box, or the recipe to add",
               "NOTE  solid=true: give the node a collider: a StaticBody3D with one CollisionShape3D, a BoxShape3D" in block("SET light:BarLamp") and '"blocks": n' in block("SET light:BarLamp"))
         piece, lost = block("SET batch:boxes@0.00,0.00,0.00~3#2"), block("SET batch:boxes@0.00,0.00,0.00~4#0")
@@ -1379,8 +1379,8 @@ def selftest():
               and "      tools/art/build_rooms.gd:6   _omni(lts" in piece and "remove this call" not in piece)
         check("batch: a hidden piece with no src and no pin is DELETE BATCH INSTANCE #i UNRESOLVED, with what to do", "DELETE BATCH INSTANCE #0  UNRESOLVED" in lost
               and "pin the piece in the game" in lost)
-        check("add: a prop's WRITE line carries its solid as the helper's blocks", '_put_rst(props, "Stool", Vector3(1.0, 0.0, 1.0), deg_to_rad(0.00), 1.0, false)' in block("ADD a1")
-              and '_put_rst(props, "Stool", Vector3(2.0, 0.0, 1.0), deg_to_rad(0.00), 1.0, true)' in block("ADD a2"))
+        check("add: a prop's WRITE line carries its solid as the helper's blocks", '_put_furniture(props, "Stool", Vector3(1.0, 0.0, 1.0), deg_to_rad(0.00), 1.0, false)' in block("ADD a1")
+              and '_put_furniture(props, "Stool", Vector3(2.0, 0.0, 1.0), deg_to_rad(0.00), 1.0, true)' in block("ADD a2"))
         check("chain: each frame of a call chain with its file, line and text; a file's name is carried to the next frame",
               chain(repo, "build_rooms.gd:2<6<nope.gd:4") == [("tools/art/build_rooms.gd", 2, "func _build_inn() -> void:"),
                                                               ("tools/art/build_rooms.gd", 6, FIXTURE_BUILDER.split("\n")[5].strip()), ("nope.gd", 4, "")])
@@ -1395,7 +1395,7 @@ def selftest():
         check("rot_deg x, y and z: a .tscn node's transform is Ry * Rx * Rz (a prop flipped up 90 and turned 30)",
               len(got) == 12 and all(abs(a - b) < 1e-4 for a, b in zip(got, [c, sn, 0, 0, 0, -1, -sn, c, 0, 0, 0, 0])))
         said = []
-        plan_set(repo, index, {}, "TestRooms/Inn", "prop:Chair@-1.26,0.00,0.72", {"rot_deg": [90.0, 30.0, 0.0]}, said.append)
+        plan_set(repo, index, {}, "SampleRooms/Inn", "prop:Chair@-1.26,0.00,0.72", {"rot_deg": [90.0, 30.0, 0.0]}, said.append)
         check("rot_deg x in a builder call: the yaw goes into the call, the pitch is a note to set by hand",
               any("deg_to_rad(30.00)" in l for l in said) and any("pitch 90.0 and roll 0.0 degrees" in l and "by hand" in l for l in said))
 
@@ -1411,9 +1411,9 @@ def selftest():
               and "built at town.gd:40" in scope_note("batch:boxes@0.00,0.00,0.00#2", "", "town.gd:40"))
         sec = {"set": {"prop:Chair@-1.26,0.00,0.72": {"pos": [0.0, 0.0, 0.0]}, "prop:Gone@9.00,0.00,9.00": {"delete": True, "src": {"at": "build_rooms.gd:3", "fn": "_build"}}},
                "add": [{"id": "a1", "cat": "light", "pos": [0.0, 2.0, 0.0]}], "swap": {"prop:Chair@-1.26,0.00,0.72": "res://x.glb"}, "env": {"sun_energy": 0.5}}
-        rows = scope_rows(repo, index, "TestRooms/Inn", sec)
-        in_file = scope_rows(repo, index, "TestRooms/Inn", sec, "levels/inn.tscn", {"set": {}, "add": [], "swap": {}, "env": {}})
-        partly = scope_rows(repo, index, "TestRooms/Inn", sec, "levels/inn.tscn", {"set": {"prop:Chair@-1.26,0.00,0.72": {"pos": [0.0, 0.0, 0.0]}, "prop:Gone@9.00,0.00,9.00": sec["set"]["prop:Gone@9.00,0.00,9.00"]},
+        rows = scope_rows(repo, index, "SampleRooms/Inn", sec)
+        in_file = scope_rows(repo, index, "SampleRooms/Inn", sec, "levels/inn.tscn", {"set": {}, "add": [], "swap": {}, "env": {}})
+        partly = scope_rows(repo, index, "SampleRooms/Inn", sec, "levels/inn.tscn", {"set": {"prop:Chair@-1.26,0.00,0.72": {"pos": [0.0, 0.0, 0.0]}, "prop:Gone@9.00,0.00,9.00": sec["set"]["prop:Gone@9.00,0.00,9.00"]},
                                                                                      "add": [sec["add"][0]], "swap": dict(sec["swap"]), "env": dict(sec["env"])})
         check("scope rows: one row an entry (set, delete, add, swap, env) with its kind; with no scene file each is the builder's, by its line where one is known",
               [(r["key"], r["kind"]) for r in rows] == [("prop:Chair@-1.26,0.00,0.72", "set"), ("prop:Gone@9.00,0.00,9.00", "delete"), ("add:a1", "add"),
@@ -1427,8 +1427,8 @@ def selftest():
               and partly[3]["scope_note"].startswith("Runtime-built script line") and partly[4]["scope_note"].startswith("Runtime-built: the ambient"))
         said = []
         with redirect_stdout(io.StringIO()):
-            patch.apply_ops(folder, "TestRooms/Inn", "t", {"set": {"prop:Chair@-1.26,0.00,0.72": {"pos": [0.0, 0.0, 0.0]}}})
-        plan(folder, repo, "TestRooms/Inn", said.append)
+            patch.apply_ops(folder, "SampleRooms/Inn", "t", {"set": {"prop:Chair@-1.26,0.00,0.72": {"pos": [0.0, 0.0, 0.0]}}})
+        plan(folder, repo, "SampleRooms/Inn", said.append)
         check("plan: prints a SCOPE line for each entry before its builder edit", any(l.startswith("  SCOPE prop:Chair@-1.26,0.00,0.72: Runtime-built script line") for l in said))
 
     total = passed + len(failed)

@@ -83,7 +83,7 @@ def pid_alive(pid):
 
 
 def load_state(folder):
-    """{state (the file, or None), live, stale, why, editor}. `live` is true while the game runs with the overlay open;
+    """{state (the file, or None), live, stale, why, editor}. `live` is true while the game runs with F2 open or Live Track on;
     else `stale` is true and `why` says what the state is: the last one of a game that left, or of a collapsed overlay.
     `editor` is what the open Godot editor shows (editor.context: live, the open scenes, the active one, the
     selection), or None when no editor wrote a state here."""
@@ -100,7 +100,7 @@ def load_state(folder):
     elif not pid_alive(doc.get("pid")):
         why = (f"the game's process ({doc.get('pid')}) is not running on this machine: this is its last state, from "
                f"{doc.get('written', '?')}. Start the game and press F2 for a live one.")
-    elif not (doc.get("mode") or {}).get("open", False):
+    elif not (doc.get("mode") or {}).get("open", False) and not isinstance(doc.get("tracking"), dict):
         why = "the overlay is collapsed: this is the state it closed with. Press F2 in the game for a live one."
     return {"state": doc, "live": why == "", "stale": why != "", "why": why, "editor": ctx}
 
@@ -134,6 +134,17 @@ def state_lines(got):
            f"SCENE {scene.get('key', '?')}" + (f" ({scene['place']})" if scene.get("place") else "") + (f"  {scene['file']}" if scene.get("file") else ""),
            f"MODE open={str(bool(mode.get('open'))).lower()} stage={str(bool(mode.get('stage'))).lower()} tool={mode.get('tool', '?')}"
            f" placing_waypoints={str(bool(mode.get('placing_waypoints'))).lower()} picking_target={str(bool(mode.get('picking_target'))).lower()}"]
+    track = doc.get("tracking")
+    coords = lambda v: ",".join(f"{float(x):g}" for x in v) if isinstance(v, list) else "?"
+    if isinstance(track, dict):
+        pose = " ".join(f"{key} {coords(track[key])}" for key in ("pos", "facing", "velocity") if key in track)
+        room = f"  room {scene['room']}" if scene.get("room") else ""
+        out.append("TRACK " + (pose or "no player") + room)
+    beacon = doc.get("beacon")
+    if isinstance(beacon, dict):
+        out.append(f"BEACON {beacon.get('label', '?')}  pos {coords(beacon.get('pos'))}  {beacon.get('distance_m', '?')} m")
+    if isinstance(track, dict) and not mode.get("open"):
+        return out + ["Tracking only. Open F2 to inspect targets, zones and proposals.", editor.context_line(ctx)]
     if cam:
         lens = f"fov {cam.get('fov')}" if cam.get("projection", "perspective") == "perspective" else f"size {cam.get('size')}"
         out.append(f"CAMERA pos {','.join(f'{float(v):g}' for v in cam.get('pos') or [])} rot_deg {','.join(f'{float(v):g}' for v in cam.get('rot_deg') or [])}"
@@ -169,7 +180,6 @@ def state_lines(got):
     span = patch.measure_words(doc.get("measure"))
     if span:
         ends = doc["measure"]
-        coords = lambda v: ",".join(f"{float(x):g}" for x in v) if isinstance(v, list) else "?"
         out.append("MEASURE " + span[len("measure "):] + f"  from {coords(ends.get('from'))} to {coords(ends.get('to'))}")
     out.append(editor.context_line(ctx))
     return out
@@ -236,7 +246,9 @@ def wires(folder, scene=None):
             rows.append({"scene": name, "key": key, "name": str(b.get("id") or key), "kind": str(entry.get("zone") or entry.get("cat") or "node"),
                          "behaviors": b, "waypoints": len(entry.get("waypoints") or []), "source": "patch", "summary": sentence(b), "target": target,
                          "status": "none" if not target else ("ok" if target in ids else "unverified"), "reason": ""})
-    return {"live": got["live"], "why": got["why"], "scene": scene or here, "wires": rows,
+    tracking_only = got["live"] and not (doc.get("mode") or {}).get("open")
+    why = "tracking only. Press F2 for live wires." if tracking_only else got["why"]
+    return {"live": got["live"] and not tracking_only, "why": why, "scene": scene or here, "wires": rows,
             "broken": sum(1 for r in rows if r["status"] == "missing")}
 
 

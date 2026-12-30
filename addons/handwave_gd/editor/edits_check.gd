@@ -52,7 +52,7 @@ static func run(tree_root: Node, check: Callable) -> void:
 		"swap": {CRATE: props[1]},
 		"env": {"ambient_energy": 0.3, "sun_energy": 0.7, "fog": 1},
 	}
-	_write(dir.path_join("handwave_patch.json"), {"version": 1, "rev": 7, "by": "matt-runtime", "scenes": {"Level": level, "Other": other}})
+	_write(dir.path_join("handwave_patch.json"), {"version": 1, "rev": 7, "by": "handwave-runtime", "scenes": {"Level": level, "Other": other}})
 	var doc := Ops.read_patch(dir)
 	var pins := [{"id": 1, "scene": {"key": "Level", "file": props[0]}, "hit": {"path": "/root/Level/Props/Crate/Mesh", "src": {"key": CRATE}}}]
 
@@ -81,27 +81,27 @@ static func run(tree_root: Node, check: Callable) -> void:
 			and "energy  → 3.1" in _row(closed, "set", LAMP).lines and _row(closed, "add", "a1").at == Vector3(4.2, 1.9, -2.7))
 
 	# --- a place a script builds at run time: where Focus goes, and what its rows say
-	var map := {"Vein": props[1], "Town/inn": props[0], "Gone": "res://nowhere.tscn", "Level": "res://handwave.manifest.json"}
+	var map := {"Maze": props[1], "Town/inn": props[0], "Gone": "res://nowhere.tscn", "Level": "res://handwave.manifest.json"}
 	check.call("runtime: a patch scene is looked at in the scene the project's map names for its key, else for the key's first part, else in its own file; a mapped file that is not there, "
 			+ "or is no scene, maps nothing; a place is built at run time when no file holds it or the map sends it elsewhere",
-			Ops.look_scene("Town/inn", "", map) == props[0] and Ops.look_scene("Vein/d3s12", "", map) == props[1] and Ops.look_scene("Gone/x", "", map) == ""
+			Ops.look_scene("Town/inn", "", map) == props[0] and Ops.look_scene("Maze/seed12", "", map) == props[1] and Ops.look_scene("Gone/x", "", map) == ""
 			and Ops.look_scene("Level", props[0], map) == props[0] and Ops.look_scene("Cave", "", {}) == ""
 			and Ops.is_runtime("", "") and Ops.is_runtime("", props[1]) and Ops.is_runtime(props[0], props[1]) and not Ops.is_runtime(props[0], props[0]))
-	var vein := {"set": {STOOL: {"pos": [1, 0, 1], "src": {"at": "build_rooms.gd:5<4", "fn": "build"}}, CRATE: {"pos": [3, 0, 0]}}, "add": [{"id": "a1", "cat": "light", "pos": [0, 1, 0]}]}
-	var live := Ops.rows(null, "Vein/d3s12", vein)
+	var generated := {"set": {STOOL: {"pos": [1, 0, 1], "src": {"at": "build_rooms.gd:5<4", "fn": "build"}}, CRATE: {"pos": [3, 0, 0]}}, "add": [{"id": "a1", "cat": "light", "pos": [0, 1, 0]}]}
+	var live := Ops.rows(null, "Maze/seed12", generated)
 	Ops.mark_runtime(live)
 	check.call("runtime: the rows of a place a script builds are a Runtime Patch (applies live on play): each is marked, says so in place of a fault, and has nothing to write into a scene",
 			live.size() == 3 and live.all(func(row: Dictionary) -> bool: return row.runtime == true and row.why == "Runtime Patch (applies live on play)" and (row.ops as Array).is_empty())
 			and _row(live, "add", "a1").at == Vector3(0, 1, 0) and "pos  → (1, 0, 1)" in _row(live, "set", STOOL).lines)
 	var cave_src := {"key": CRATE, "at": "cave.gd:40", "fn": "dig", "id": "crate"}
-	var vpins := [{"id": 7, "scene": {"key": "Vein/d3s12"}, "hit": {"src": cave_src}}, {"id": 8, "scene": {"key": "Other"}, "hit": {"src": {"key": "x", "at": "other.gd:1"}}}]
+	var map_pins := [{"id": 7, "scene": {"key": "Maze/seed12"}, "hit": {"src": cave_src}}, {"id": 8, "scene": {"key": "Other"}, "hit": {"src": {"key": "x", "at": "other.gd:1"}}}]
 	var light_row := _row(live, "add", "a1")
 	check.call("runtime: the builder line Focus opens is the entry's own src (with the node's id, for the frame that names it), else that of a pin made on the same key; an edit with neither "
 			+ "(an add) gets the nearest line its scene names, another entry's before a pin's, marked near; a scene that names none gets none",
-			Ops.built_at(_row(live, "set", STOOL), []) == {"at": "build_rooms.gd:5<4", "fn": "build", "id": "Stool"} and Ops.built_at(_row(live, "set", CRATE), vpins) == cave_src
-			and Ops.built_at(light_row, vpins).is_empty() and Ops.built_at(light_row, vpins, live) == {"at": "build_rooms.gd:5<4", "fn": "build", "id": "Stool", "near": true}
-			and Ops.built_at(light_row, vpins, [light_row]) == {"key": CRATE, "at": "cave.gd:40", "fn": "dig", "id": "crate", "near": true}
-			and Ops.built_at(light_row, [vpins[1]], [light_row]).is_empty() and not cave_src.has("near"))
+			Ops.built_at(_row(live, "set", STOOL), []) == {"at": "build_rooms.gd:5<4", "fn": "build", "id": "Stool"} and Ops.built_at(_row(live, "set", CRATE), map_pins) == cave_src
+			and Ops.built_at(light_row, map_pins).is_empty() and Ops.built_at(light_row, map_pins, live) == {"at": "build_rooms.gd:5<4", "fn": "build", "id": "Stool", "near": true}
+			and Ops.built_at(light_row, map_pins, [light_row]) == {"key": CRATE, "at": "cave.gd:40", "fn": "dig", "id": "crate", "near": true}
+			and Ops.built_at(light_row, [map_pins[1]], [light_row]).is_empty() and not cave_src.has("near"))
 	var rows := _rows(scene, doc.scenes.Level, Ops.pin_paths("Level", pins))
 	var move := _row(rows, "set", CRATE)
 	var local: Variant = str_to_var(String(_op(move, "transform").get("value", "")))
@@ -254,7 +254,7 @@ static func run(tree_root: Node, check: Callable) -> void:
 	_bytes(theirs.path_join("pins/pin-002.png"), "theirs-2")
 	_bytes(theirs.path_join("captures/shot.png"), "a capture")
 	_write(theirs.path_join("live_state.json"), {"pins": [_pin(9, "not a pins file", "01:00")]})
-	_write(theirs.path_join("handwave_patch.json"), {"version": 1, "rev": 2, "by": "matt-runtime", "scenes": {
+	_write(theirs.path_join("handwave_patch.json"), {"version": 1, "rev": 2, "by": "handwave-runtime", "scenes": {
 			"Level": {"set": {LAMP: {"energy": 4}, "add:a1": {"energy": 9}}, "add": [{"id": "a1", "cat": "light", "pos": [9, 9, 9]}], "swap": {CRATE: props[1]}, "env": {"ambient_energy": 0.2}},
 			"Cave": {"add": [{"id": "a1", "cat": "zone", "zone": "point", "pos": [0, 0, 0]}]}}})
 	var said := Ops.import_bundle(theirs, mine)

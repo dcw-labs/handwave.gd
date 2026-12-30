@@ -182,6 +182,21 @@ To send your pins to the developer, click `Export playtest…` at the bottom of 
 gives the number of pins, pictures and scene changes. The game writes one `.zip` file on the Desktop and shows
 its path.
 
+### Walk back to a pin
+
+In the demo, pin the floating crate, walk away, then choose **Review pins → Guide**. Close the bar with `F2`.
+Turn away from the crate to see a gold arrow at the edge of the screen. Turn back to see a diamond above
+the spot you clicked. The distance counts down as you walk. Open `F2` and click **Stop beacon** to clear it.
+
+The same button works on a pending Todo step or an Ask reply that points to a pin or target in this 3D room.
+A moment points back to where you stood. A named target follows the object as it moves.
+
+### Follow a playtest
+
+Press `F6`, click **Live Track**, then close Ask and keep playing. The strip shows your coordinates.
+Run `handwave.py state` to see what the game shared. With the bar closed the game writes changes at most
+once a second. Choose **F6 → Stop tracking** to clear the sample immediately. Every run starts with tracking off.
+
 ## 8. Overlap
 
 1. Click `O Overlap`. Red shapes on the floor show props that cut into each other.

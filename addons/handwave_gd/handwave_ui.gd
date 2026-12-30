@@ -22,6 +22,7 @@ const Thumbs := preload("res://addons/handwave_gd/handwave_thumbs.gd")
 const Tags := preload("res://addons/handwave_gd/handwave_tags.gd")
 const Catalog := preload("res://addons/handwave_gd/handwave_catalog.gd")
 const Zones := preload("res://addons/handwave_gd/handwave_zones.gd")
+const Beacon := preload("res://addons/handwave_gd/handwave_beacon.gd")
 const Bookmarks := preload("res://addons/handwave_gd/handwave_bookmarks.gd")
 
 const PIN_R := 13.0
@@ -83,7 +84,7 @@ const HELP_ROWS := [
 	["Proposal", "Only with an agent connected: its idea shows as gold ghosts. Accept applies it. Tweak applies it and locks it. Dismiss drops it."],
 	["B", "Issue: save the target as a ticket."],
 	["Todo", "Playtest checklist from a teammate or an agent (checklist.json): check off Pass / Fail (Fail pins a frame) / Skip, or toggle Pin HUD to keep a click-through corner card while F2 is closed."],
-	["F6", "Optional: Ask an agent, when one is listening. Opens the compact chat box (open or collapsed) with its presence, removable Target/Scene chips and an optional frame pin."],
+	["F6", "Optional: Ask an agent or toggle Live Track for player coordinates with F2 closed. Guide on pins, tasks and replies points the way. F2 → Stop beacon clears it."],
 	["Alt+B / 1–9", "Views: save current camera angle (Alt+B) or jump StageCam to saved views 1–9. Open Views for Auto-frame, Capture All Angles (↻: edits since the last capture) and the Auto shots."],
 	["F1", "Show or hide this card."]]
 const HELP_PLAYTEST_KEYS := ["F2", "F4", "F6", "Ctrl+Click", "Ctrl+Z", "F3", "Todo", "F1"]  # the help card's Playtest part: the keys Compact Playtest takes; every other row is under Tools
@@ -175,6 +176,8 @@ var _ask_pill_tools: Button
 var _prop_pill_compact: Button
 var _ask: PanelContainer
 var _ask_status: Label
+var _track_pill: Button
+var _stop_beacon: Array[Button] = []
 var _ask_pin_pill: Button
 var _ask_scroll: ScrollContainer
 var _ask_rows: VBoxContainer
@@ -529,6 +532,7 @@ func _build_bar() -> void:
 	_ask_pill_compact = _pill("Ask", hand.toggle_ask, "F6: talk to a listening agent from inside the game with Target/Scene context chips")
 	_ask_pill_compact.visible = false
 	_compact.add_child(_ask_pill_compact)
+	_add_stop_beacon(_compact)
 	_compact.add_child(_pill("Tools", hand.set_tools.bind(true), "The developer's workspace: lights, StageCam, gizmos, scene edits, sensors. It takes Space and the single keys. Remembered for the next run"))
 	_compact.add_child(_pill("?", hand.toggle_help, "F1: the keys of Playtest and of Tools"))
 	var row := HFlowContainer.new()
@@ -582,6 +586,7 @@ func _build_bar() -> void:
 	_ask_pill_tools = _pill("F6 Ask", hand.toggle_ask, "F6: open the compact agent chat box with live presence and removable Target/Scene chips")
 	_ask_pill_tools.visible = false
 	row.add_child(_ask_pill_tools)
+	_add_stop_beacon(row)
 	_orphan_chip = _pill("[!0]", _toggle_orphans, "Patch entries whose node a builder moved")
 	_orphan_chip.add_theme_color_override(&"font_color", T.AMBER)
 	row.add_child(_orphan_chip)
@@ -602,6 +607,17 @@ func _build_bar() -> void:
 func _to_peek() -> void:
 	if hand.stage:
 		hand.toggle_stage()
+
+
+func _add_stop_beacon(parent: Container) -> void:
+	var b := _pill("Stop beacon", hand.stop_beacon, "Remove the walking guide. The pin or checklist item stays open.")
+	b.visible = false
+	_stop_beacon.append(b)
+	parent.add_child(b)
+
+
+func _guide_pill(ref: Dictionary) -> Button:
+	return _pill("Guide", hand.guide_to.bind(ref), "World beacon: walk there with a distance and direction, even with F2 closed. F2 → Stop beacon clears it.")
 
 
 func _toggle_drawer() -> void:
@@ -960,6 +976,8 @@ func _build_ask() -> void:
 	_ask_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(_ask_status)
 	_ask_pin_pill = _pill("Pin HUD", _toggle_todo_pin, "Keep a compact click-through corner card (agent status, latest reply, proposals, todo) visible while F2 is closed")
+	_track_pill = _pill("Live Track", hand.toggle_tracking, "Show player coordinates and share position, facing, velocity and room in live_state.json. Updates at 1 Hz with F2 closed. This run only.")
+	head.add_child(_track_pill)
 	head.add_child(_ask_pin_pill)
 	head.add_child(_pill("×", func() -> void: hand.close_ask(), "Close Ask (Esc)"))
 	col.add_child(_divider())
@@ -2782,6 +2800,8 @@ func refresh(delta: float) -> void:
 	_mini_left = maxf(_mini_left - delta, 0.0)
 	var work: bool = hand.tools  # the workspace's panels; Compact Playtest has the bar and the drawer
 	_bar.visible = is_open
+	for b in _stop_beacon:
+		b.visible = hand.beacon != null
 	_compact.visible = not work
 	_tools_row.visible = work
 	_card.visible = is_open and work
@@ -2971,6 +2991,11 @@ func _sig() -> int:
 			hand.volumes.size(), hand.faults.size(), hand.lints.size(), hand.comparing, lock.get("pair"), hand.ghost.get("mount"),
 			hand.scene.get("key", ""), hand.weak, hand.wiring(), hand.zones.size(), hand.placing_waypoints, hand.picking_target, hand.gizmo.handles.size(),
 			hand.proposal.get("id", ""), Time.get_ticks_msec() / 16 if not hand._pulse.is_empty() else 0, hand.measuring, hand.measure.get("b"), hand.measure.get("done")]
+	if hand.beacon != null:
+		parts.append(hand.beacon.at)
+		parts.append(hand.beacon.metres)
+	if hand.tracking:
+		parts.append(hand.track_sample)
 	if cam != null and is_instance_valid(cam):
 		parts.append(cam.global_transform)
 		parts.append(Vector2(cam.fov, cam.size))
@@ -3508,7 +3533,7 @@ func _fill_drawer() -> void:
 	for i in _filter_pills.size():
 		_pill_look(_filter_pills[i], pin_filter == i)
 	var here: Array = hand.pins.here(hand.scene) if not hand.scene.is_empty() else []
-	var sig := "%d|%d|%d|%s|%s|%d" % [hand.pins.changes, hand.pins.pins.size(), hand._pin_focus, hand.scene.get("key", ""), show_done, pin_filter]
+	var sig := str([hand.pins.changes, hand.pins.pins.size(), hand._pin_focus, hand.scene.get("key"), hand.scene.get("room"), hand.view.get("cam") != null, show_done, pin_filter])
 	if sig == _drawer_sig:
 		return
 	_drawer_sig = sig
@@ -3563,6 +3588,10 @@ func _fill_drawer() -> void:
 			badge.modulate.a = row.modulate.a
 			line.add_child(badge)
 		line.add_child(row)
+		if hand.view.get("cam") != null and pin in here and Beacon.can_guide(pin):
+			var guide := _guide_pill({"pin": int(pin.id)})
+			row.custom_minimum_size.x -= guide.get_combined_minimum_size().x + 2.0
+			line.add_child(guide)
 		var acts: Array = [["✓", hand.resolve_pin, "Resolve this pin: it leaves the world and this list · Ctrl+Z opens it again"],
 				["⌖", hand.frame_pin, "Look at this pin: the StageCam flies to it"]]
 		if pin_has_camera(pin):  ## @handwave:ui-slot pin-save-view — a pin row's star (a pin with a 3D camera): Save as View, so a good playtest angle becomes a saved view of its scene
@@ -3619,7 +3648,7 @@ func _fill_todo() -> void:
 	_todo_count.add_theme_color_override(&"font_color", T.RED if int(c.failed) > 0 else (T.GREEN if int(c.pending) == 0 and int(c.total) > 0 else T.MUTED))
 	_pill_look(_todo_pin_pill, todo_pinned)
 	var cur_scene := String(hand.scene.get("key", ""))
-	var sig := "%d|%s|%s" % [int(hand.checklist.changes), cur_scene, todo_pinned]
+	var sig := str([hand.checklist.changes, cur_scene, todo_pinned, hand.view.get("cam") != null])
 	if sig == _todo_sig:
 		return
 	_todo_sig = sig
@@ -3672,6 +3701,8 @@ func _fill_todo() -> void:
 			var loc := _pill("⌖", hand.locate_todo.bind(id), "Look at %s" % ("pin #%d" % ref_pin if ref_pin > 0 else target))
 			loc.custom_minimum_size = Vector2(ICON_W - 2, 22)
 			line.add_child(loc)
+			if st == "pending" and item_scene in ["", cur_scene] and hand.view.get("cam") != null:
+				line.add_child(_guide_pill({"checklist": id}))
 		var ok_btn := _pill("✓", hand.check_todo.bind(id, "passed"), "Pass (click again to reset to pending)")
 		ok_btn.custom_minimum_size = Vector2(ICON_W - 2, 22)
 		_pill_look(ok_btn, st == "passed")
@@ -3705,7 +3736,8 @@ func _sync_ask_pill(b: Button, with_key: bool) -> void:
 func _fill_ask() -> void:
 	if hand.inbox == null:
 		return
-	var sig := "%d|%d|%s|%s" % [int(hand.inbox.changes), int(todo_pinned), String(hand.inbox.presence_label()), String(hand.inbox.agent_status)]
+	var sig := str([hand.inbox.changes, todo_pinned, hand.inbox.presence_label(), hand.inbox.agent_status, hand.tracking,
+			hand.scene.get("key"), hand.view.get("cam") != null])
 	if sig == _ask_sig:
 		return
 	_ask_sig = sig
@@ -3715,6 +3747,8 @@ func _fill_ask() -> void:
 	_ask_status.add_theme_color_override(&"font_color", T.GOLD if working else (T.GREEN if live else T.MUTED))
 	_ask_status.tooltip_text = "Run `handwave.py listen` in your terminal to connect an agent" if not live else hand.inbox.presence_label()
 	_pill_look(_ask_pin_pill, todo_pinned)
+	_track_pill.text = "Stop tracking" if hand.tracking else "Live Track"
+	_pill_look(_track_pill, hand.tracking)
 	for child: Node in _ask_rows.get_children():
 		_ask_rows.remove_child(child)
 		child.queue_free()
@@ -3754,6 +3788,10 @@ func _fill_ask() -> void:
 					hand.toggle_playtest_proposal(), "View proposal " + prid)
 			refs.add_child(prbtn)
 			has_refs = true
+		if is_agent and hand.view.get("cam") != null and m.get("scene", "") in ["", hand.scene.get("key")]:
+			if m.get("pin") or m.get("target") or m.get("checklist"):
+				refs.add_child(_guide_pill(m))
+				has_refs = true
 		if has_refs:
 			row.add_child(refs)
 		_ask_rows.add_child(row)
@@ -3900,6 +3938,8 @@ func _fill_todo_peek() -> void:
 ## @handwave:ui-slot world-lines — what is drawn over the world: footprints, light lines and rings, wire boxes, the locked node's handles, the ghost's badge, pin discs
 func _draw() -> void:
 	var view: Dictionary = hand.view
+	if hand.tracking and not hand.scrub.frozen:
+		_draw_tracking()
 	if view.get("viewport") == null:
 		return
 	var handles: bool = hand.open and hand._movable(hand.locked) and not hand.scrub.frozen and not hand.carrying()  # carried: the stand-in is the node
@@ -3952,6 +3992,49 @@ func _draw() -> void:
 		_draw_proposal(view)
 	if hand.open or not hand._pin_draft.is_empty():
 		_draw_pins(view)
+	if hand.beacon != null and not hand.scrub.frozen:
+		_draw_beacon(view)
+
+
+## @handwave:ui-slot tracking-status — the player sees which coordinates Live Track shares and how to stop it with F2 closed
+func _draw_tracking() -> void:
+	var p: Array = hand.track_sample.get("pos", [])
+	var coords := "%.1f, %.1f, %.1f" % p if p.size() == 3 else "no player"
+	var text := "● Live Track   %s   ·   F6 → Stop tracking" % coords
+	var w := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	var y := size.y - 24.0
+	if hand.open and hand.tools:
+		y = minf(y, _test.position.y - 16.0)
+	var x := (size.x - w) * 0.5
+	draw_rect(Rect2(x - 9, y - 15, w + 18, 22), Color(T.INK, 0.92))
+	draw_string(_font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, T.CYAN)
+
+
+## @handwave:ui-slot world-beacon — a diamond at the destination or an inward-bounded screen-edge arrow, with distance from the player
+func _draw_beacon(view: Dictionary) -> void:
+	var b: Beacon = hand.beacon
+	var words := "%s  ·  %.1f m" % [b.label, b.metres]
+	var w := _font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var spot := b.project(view, size, Vector2(w * 0.5 + 34.0, 68.0 if hand.open else 46.0))
+	if spot.is_empty():
+		return
+	var at: Vector2 = spot.point
+	var dir: Vector2 = spot.arrow
+	var center := at
+	var line := PackedVector2Array()
+	if dir == Vector2.ZERO:
+		center.y -= 42.0
+		line = PackedVector2Array([at + Vector2(0, -25), at + Vector2(7, -17), at + Vector2(0, -9), at + Vector2(-7, -17), at + Vector2(0, -25)])
+	else:
+		var tip := at + dir * (minf((w * 0.5 + 21.0) / maxf(absf(dir.x), 0.001), 26.0 / maxf(absf(dir.y), 0.001)))
+		var wing := dir.orthogonal() * 8.0
+		line = PackedVector2Array([tip - dir * 9.0 + wing, tip, tip - dir * 9.0 - wing])
+	draw_polyline(line, Color(T.INK, 0.9), 6.0, true)
+	draw_polyline(line, T.GOLD, 3.0, true)
+	var plate := Rect2(center - Vector2(w * 0.5 + 9, 12), Vector2(w + 18, 24))
+	draw_rect(plate, Color(T.INK, 0.94))
+	draw_rect(plate, T.GOLD, false, 1.0)
+	draw_string(_font, center + Vector2(-w * 0.5, 5), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, T.GOLD)
 
 
 ## @handwave:ui-slot wire-layer — what [4] Wire draws over the world: each zone's bounds in its role's colour with its label (a box, a sphere's three rings, a point's cross), a tag on each node that carries behaviour, each path as numbered pucks joined by dashes, and each behaviour's wire to its target (_draw_link: an arc with an arrowhead and a role:event tag; red dashes and a "missing target" badge when no node has that name); the ghost of a new zone too

@@ -871,7 +871,7 @@ def edits_checks(drive, folder, check):
     stool = "prop:Stool@1.00,0.00,2.00"
     keg = "prop:Keg@3.00,0.00,-6.00"
     patch.apply_ops(folder, "Town/inn", "check", {"set": {keg: {"pos": [3.0, 0.0, -5.0]}}})  # the adapter's map names other.tscn for "Town"
-    patch.apply_ops(folder, "Vein/d3s7", "check", {"set": {stool: {"pos": [1.0, 0.0, 3.0], "src": {"at": "build_rooms.gd:5<4", "fn": "build"}}},
+    patch.apply_ops(folder, "Maze/seed7", "check", {"set": {stool: {"pos": [1.0, 0.0, 3.0], "src": {"at": "build_rooms.gd:5<4", "fn": "build"}}},
                                                     "add": [{"cat": "light", "pos": [0.0, 1.6, 0.0], "energy": 1.5, "range": 5.0}]})
     patch.apply_ops(folder, "Cave", "check", {"add": [{"cat": "light", "pos": [2.0, 1.6, 2.0], "energy": 1.5, "range": 5.0}]})
     listed = drive("edits").get("said") or {}
@@ -879,9 +879,9 @@ def edits_checks(drive, folder, check):
     check("runtime patch: a place no scene file holds is listed as a Runtime Patch, not as a fault: its line says so (and the scene the project's map names for it), "
           "its rows say so and are not dimmed",
           (listed.get("Town/inn") or {}).get("file") == runtime + " · seen in res://levels/other.tscn" and (listed.get("Town/inn") or {}).get("state") == "1 edit: live on play"
-          and (listed.get("Vein/d3s7") or {}).get("file") == runtime and (listed.get("Vein/d3s7") or {}).get("rows") == [[runtime, False], [runtime, False]]
+          and (listed.get("Maze/seed7") or {}).get("file") == runtime and (listed.get("Maze/seed7") or {}).get("rows") == [[runtime, False], [runtime, False]]
           and (listed.get("Cave") or {}).get("file") == runtime and (listed.get("Cave") or {}).get("rows") == [[runtime, False]])
-    about = str(drive("edits_about", ["Vein/d3s7", "set", stool]).get("said"))
+    about = str(drive("edits_about", ["Maze/seed7", "set", stool]).get("said"))
     before = patch.load_patch(folder)
     ux = drive("edits_ux").get("said") or {}
     check("scene edits ux: on a Runtime Patch row Apply is off; Discard on one row asks first, and the patch is not changed until the answer is yes",
@@ -889,7 +889,7 @@ def edits_checks(drive, folder, check):
     whole = str(drive("edits_about", ["Town/inn"]).get("said"))
     check("runtime patch: the side panel says what a Runtime Patch is (a script builds the place, the game applies the edit on play, 1-click Apply is for .tscn scenes) "
           "and what Focus will open: the builder line for one, the mapped scene for the other",
-          runtime + ": a script builds Vein/d3s7 at run time, so no scene file holds its edits." in about and "1-click Apply (Ctrl+Z) works on the edits of .tscn scenes." in about
+          runtime + ": a script builds Maze/seed7 at run time, so no scene file holds its edits." in about and "1-click Apply (Ctrl+Z) works on the edits of .tscn scenes." in about
           and "Focus: opens res://tools/build_rooms.gd:5, the script that builds it." in about and "Cannot be applied" not in about
           and whole.startswith("Town/inn   " + runtime) and "Focus: opens res://levels/other.tscn." in whole)
     drive("open", "res://levels/main.tscn")
@@ -899,24 +899,24 @@ def edits_checks(drive, folder, check):
     check("focus: an edit of a place the project's map names (by the key's first part) opens that scene with the 3D view on the edit, and says the place is looked at there",
           after.get("active") == "res://levels/other.tscn" and off_view(after, [3.0, 0.0, -6.0]) < 0.05 and after.get("unsaved") == [] and after.get("marker") is False
           and got.get("said") == "res://levels/other.tscn is open: Town/inn is looked at here; the 3D view is on the edit. " + runtime + ": 1-click Apply works on .tscn scenes")
-    got = drive("edits_focus", ["Vein/d3s7", "set", stool])
+    got = drive("edits_focus", ["Maze/seed7", "set", stool])
     check("focus: an edit of a place with no scene opens the builder line its entry names, in the script editor, at the frame that names the node",
           got.get("script") == "res://tools/build_rooms.gd" and got.get("line") == 5
           and got.get("said") == "res://tools/build_rooms.gd:5 is open: the line that builds this node at run time. " + runtime + " until the edit is written there")
     drive("open", "res://levels/main.tscn")
-    got = drive("edits_focus", ["Vein/d3s7", "add", "a1"])
+    got = drive("edits_focus", ["Maze/seed7", "add", "a1"])
     check("focus: an add of such a place has no line of its own: the nearest builder line its scene's edits name is opened, and said to be that",
           got.get("script") == "res://tools/build_rooms.gd" and got.get("line") == 5
-          and got.get("said") == "res://tools/build_rooms.gd:5 is open: the script that builds Vein/d3s7 at run time (the nearest line its edits and pins name). "
+          and got.get("said") == "res://tools/build_rooms.gd:5 is open: the script that builds Maze/seed7 at run time (the nearest line its edits and pins name). "
           + runtime + " until the edit is written there")
     got = drive("edits_focus", ["Cave", "add", "a1"])
     said = drive("edits_apply", ["Cave"])
     check("focus: a place with no scene and no builder line says what it is and what works where; Apply on it writes nothing and says why; the patch is not changed",
           got.get("said") == "Runtime-only code-built scene (Cave): its edits apply live from handwave_patch.json on play; 1-click Apply works on .tscn scenes"
           and said.get("said") == "nothing to apply: Cave is a " + runtime + ". No scene file holds it; 1-click Apply works on .tscn scenes"
-          and set(patch.load_patch(folder)["scenes"]) >= {"Town/inn", "Vein/d3s7", "Cave"} and said.get("unsaved") == [])
+          and set(patch.load_patch(folder)["scenes"]) >= {"Town/inn", "Maze/seed7", "Cave"} and said.get("unsaved") == [])
     with patch.edit_patch(folder, "check") as doc:  # the patch as the checks after this one expect it
-        for scene in ("Town/inn", "Vein/d3s7", "Cave"):
+        for scene in ("Town/inn", "Maze/seed7", "Cave"):
             doc["scenes"].pop(scene, None)
 
 

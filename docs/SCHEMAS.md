@@ -9,7 +9,7 @@ open Godot editor, and one sends the running game to a pin. They live in the han
 | `annotations.json` | the game (the person's pins); an agent adds its own with `add-pin` (the CLI) or `handwave_add_pin` (the MCP server), and sets `status` and `reply` | `addons/handwave_gd/schema/annotations.schema.json` |
 | `handwave_patch.json` | the CLI and the game | `addons/handwave_gd/schema/patch.schema.json` |
 | `tickets/ticket-NNN/repro.json` | the game | `addons/handwave_gd/schema/ticket.schema.json` |
-| `live_state.json` | the game, while its overlay is open | `addons/handwave_gd/schema/live_state.schema.json` |
+| `live_state.json` | the game, with the overlay open or Live Track enabled | `addons/handwave_gd/schema/live_state.schema.json` |
 | `proposals.json` | an agent (the CLI, the MCP server); the game sets `status` | `addons/handwave_gd/schema/proposals.schema.json` |
 | `editor_state.json` | the Godot editor (the plugin), while it is open | `addons/handwave_gd/schema/editor_state.schema.json` |
 | `editor_queue.json` | `promote --apply` (the CLI, the MCP server) | `addons/handwave_gd/schema/editor_queue.schema.json` |
@@ -178,7 +178,7 @@ changed.
 | Field | Meaning |
 |---|---|
 | `rev` | Up by one with every write |
-| `by` | The last writer: `matt-runtime` is the game, `agent` the CLI's default (`--by` or `$HANDWAVE_BY`), `promote.py` a clear, `editor` the editor's Scene Edits tab (an Apply, a Discard, an import) |
+| `by` | The last writer: `handwave-runtime` is the game, `agent` the CLI's default (`--by` or `$HANDWAVE_BY`), `promote.py` a clear, `editor` the editor's Scene Edits tab (an Apply, a Discard, an import) |
 | `scenes.<scene key>` | One section for each scene |
 
 `set`: node key to fields. Each is an absolute value; a field left out is not touched.
@@ -373,8 +373,9 @@ bundles.
 
 ## `live_state.json` (v1)
 
-Written by the running overlay, whole, `.tmp` then rename, at most twice a second and only when what it says
-changed. An agent reads it (`handwave.py state`, `handwave_scene_snapshot`) and never writes it.
+The game writes a changed snapshot under the file lock, `.tmp` then rename. With F2 open the limit is 2 Hz.
+With F2 closed only Live Track updates the file, at most once per second. Mode changes and exit write immediately.
+An agent reads it (`handwave.py state`, `handwave_scene_snapshot`) and never writes it.
 
 ```json
 {
@@ -403,6 +404,8 @@ changed. An agent reads it (`handwave.py state`, `handwave_scene_snapshot`) and 
 | `pid`, `running` | integer, boolean | The game's process id; `running` is false in the last state a game writes as it leaves |
 | `scene` | object | `key`, `place`, `file`, `host`: as a pin's `scene`. `key` is the `<scene>` of every verb |
 | `camera` | object \| null | `pos`, `rot_deg`, `projection` (`perspective`, `orthogonal`), `fov`, `size`, and `stage` (it is the StageCam). null in a 2D or UI view |
+| `tracking` | object | Only while Live Track is enabled. `pos`, `facing` and `velocity` are world-space triples. A 2D player uses zero for z. Unavailable vectors are omitted. An empty object means no player was found. The adapter’s room, if known, appears in `scene.room` as a string |
+| `beacon` | object | The chosen 3D destination has `label`, `pos` and `distance_m`, plus `pin`, `checklist` or `target` when applicable. Distance is from the player or, if unavailable, the camera |
 | `mode.open`, `mode.stage` | boolean | The overlay is open; the StageCam holds the game |
 | `mode.tool` | `"select"` \| `"pin"` \| `"wire"` | The strip's mode |
 | `mode.placing_waypoints`, `mode.picking_target` | boolean | The next click lays a waypoint; the next click names a target |
@@ -416,9 +419,13 @@ changed. An agent reads it (`handwave.py state`, `handwave_scene_snapshot`) and 
 | `perf` | object | Once 5 live frames are sampled: `samples`, `p95_ms`, `max_ms`, `spikes`, `warns`, `max_draws`, `worst` ({`frame_ms`, `draws`, `nodes_added`, `site`}). `handwave.py state` prints it as `PERF` |
 | `measure` | object | Only while Measure is on and a span is kept: the span as a pin's `measure` holds it. `handwave.py state` prints it as `MEASURE` |
 
+With `mode.open` false and `tracking` present, `camera`, `locked` and `hover` are null. The empty `zones` and
+`proposals` arrays mean those lists were not sampled. Open F2 for live wires. Stopping tracking removes
+`tracking` and, while closed, `beacon`. The HUD can keep guiding the player locally.
+
 **Stale.** A reader treats the state as stale when the file is missing, `running` is false, the process `pid` is
-gone, or `mode.open` is false (the overlay is collapsed and writes nothing). `handwave.py state` prints `STALE:`
-and the reason; the MCP tool returns `stale: true` and `why`.
+gone, or `mode.open` is false and `tracking` is absent. `handwave.py state` prints the reason.
+The MCP tool returns `stale: true` and `why`.
 
 ## `proposals.json` (v1)
 

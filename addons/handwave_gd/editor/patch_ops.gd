@@ -84,7 +84,7 @@ static func root_names(folder := "res://", out := {}) -> Dictionary:
 
 static func look_scene(scene_key: String, file: String, map: Dictionary) -> String:
 	## The .tscn a patch scene is looked at in: the one the project's map names for the key, else for the key's first
-	## part ("Vein" of "Vein/d3s12"), else the scene's own file. `map` is the Pins tab's editor_scenes(): the adapter's
+	## part ("Maze" of "Maze/seed12"), else the scene's own file. `map` is the Pins tab's editor_scenes(): the adapter's
 	## EDITOR_SCENES and the manifest's, for places a script builds at run time. "": no scene to open.
 	for name: String in [scene_key, scene_key.get_slice("/", 0)]:
 		var mapped := String(map.get(name, ""))

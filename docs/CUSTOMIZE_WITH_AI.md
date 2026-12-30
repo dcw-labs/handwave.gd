@@ -627,8 +627,8 @@ pin's own scene file. The same map can be `"editor_scenes"` in `res://handwave.m
 last word.
 
 The `Scene Edits` tab uses the same map. `Focus` on a change of a place that a script builds opens the scene the
-map names for the patch's scene key, or for the key's first part: `"Vein": "res://levels/vein_editor.tscn"`
-serves `Vein/d3s12` and every other seed. With no entry, `Focus` opens the builder line the change names.
+map names for the patch's scene key, or for the key's first part: `"Maze": "res://levels/maze_editor.tscn"`
+serves `Maze/seed12` and every other seed. With no entry, `Focus` opens the builder line the change names.
 
 ## Recipe 11: a demo of your own
 

@@ -16,7 +16,31 @@
     "zones",
     "proposals"
   ],
+  "$defs": {
+    "vector": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+  },
   "properties": {
+    "tracking": {
+      "type": "object",
+      "description": "Present only during opt-in Live Track. An empty object means no current player.",
+      "properties": {
+        "pos": {"$ref": "#/$defs/vector"},
+        "facing": {"$ref": "#/$defs/vector"},
+        "velocity": {"$ref": "#/$defs/vector"}
+      }
+    },
+    "beacon": {
+      "type": "object",
+      "required": ["label", "pos", "distance_m"],
+      "properties": {
+        "label": {"type": "string"},
+        "pos": {"$ref": "#/$defs/vector"},
+        "distance_m": {"type": "number", "minimum": 0},
+        "pin": {"type": "integer", "minimum": 1},
+        "checklist": {"type": "string"},
+        "target": {"type": "string"}
+      }
+    },
     "version": {
       "type": "integer",
       "description": "The format's version: 1."
@@ -47,6 +71,7 @@
         "key": {
           "type": "string"
         },
+        "room": {"type": "string"},
         "place": {
           "type": "string"
         },

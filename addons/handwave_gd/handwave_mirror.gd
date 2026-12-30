@@ -3,14 +3,15 @@ extends RefCounted
 ## live_state.json is what the overlay shows now, for an agent to read: written whole (.tmp then rename, `rev` up by
 ## one) at most twice a second, and only when what it says is another thing than last time. proposals.json is what an
 ## agent would like to change: each pending one is a patch that is not applied yet, which the overlay draws as ghosts
-## until the person chooses Accept, Tweak or Dismiss; decide() writes that choice back. Nothing here is asked for
-## while the overlay is collapsed. The file protocol is the pins' (handwave_pins.gd). No socket, no agent's name.
+## until the person chooses Accept, Tweak or Dismiss. With F2 closed only opt-in Live Tracking publishes changes.
+## The file protocol is the pins' (handwave_pins.gd). No socket, no agent's name.
 
 const Pins := preload("res://addons/handwave_gd/handwave_pins.gd")
 
 const STATE_FILE := "live_state.json"
 const PROPOSALS_FILE := "proposals.json"
 const STATE_MS := 500  # between two writes of the state: 2 Hz at most
+const TRACK_MS := 1000  # between samples while playing with the overlay closed
 const DECIDED := ["accepted", "tweaked", "dismissed"]
 
 var dir := ""
@@ -41,33 +42,68 @@ func proposals_path() -> String:
 	return dir.path_join(PROPOSALS_FILE)
 
 
+## @handwave:sensor player-track — the adapter's world position and, when available, the player's forward vector and body velocity. Missing values stay absent
+static func player_sample(adapter: RefCounted, view: Dictionary) -> Dictionary:
+	var out := {}
+	var pos: Variant = adapter.player_position(view)
+	if not (pos is Vector3 and pos.is_finite()):
+		return out
+	out.pos = Pins.v3(pos)
+	var who: Node = adapter.find_player(view)
+	if not is_instance_valid(who) or not who.is_inside_tree():
+		return out
+	if who is Node3D:
+		out.facing = Pins.v3(-who.global_basis.z.normalized())
+		if who is CharacterBody3D:
+			out.velocity = Pins.v3(who.velocity)
+		elif who is RigidBody3D:
+			out.velocity = Pins.v3(who.linear_velocity)
+	elif who is Node2D:
+		var axis: Vector2 = who.global_transform.x.normalized()
+		out.facing = Pins.v3(Vector3(axis.x, axis.y, 0.0))
+		if who is CharacterBody2D or who is RigidBody2D:
+			var v: Vector2 = who.velocity if who is CharacterBody2D else who.linear_velocity
+			out.velocity = Pins.v3(Vector3(v.x, v.y, 0.0))
+	return out
+
+
 ## @handwave:action live-state — the overlay's state for an agent: write_state(snapshot) puts it in live_state.json when it is another one than last time and STATE_MS passed since the last write (`now`: force it); close() writes the last one again with running false as the game leaves. A project adds what it knows to the snapshot in HandwaveOverlay._live_state()
 func write_state(snapshot: Dictionary, now := false, at_ms := -1) -> bool:
 	## `at_ms`: the time of the poll that asks (the overlay's own clock), so two polls STATE_MS apart both write.
 	var ms := at_ms if at_ms >= 0 else Time.get_ticks_msec()
-	if not now and ms - _state_ms < STATE_MS:
+	var interval := TRACK_MS if snapshot.has("tracking") and not snapshot.mode.open else STATE_MS
+	if not now and ms - _state_ms < interval:
 		return false
 	var sig := JSON.stringify(snapshot).hash()
 	if sig == _hash and not _last.is_empty():
 		return false
+	if not _put(true, snapshot):
+		return false
 	_state_ms = ms
 	_hash = sig
 	_last = snapshot
-	return _put(true)
+	return true
 
 
 func close() -> void:
-	## The game leaves: the state it last wrote says so. A run that never opened the overlay wrote none and writes none.
+	## The game leaves. A run with neither F2 nor Live Track has no snapshot to close.
 	if not _last.is_empty():
-		_put(false)
+		_put(false, _last)
 
 
-func _put(running: bool) -> bool:
-	rev += 1
-	writes += 1
-	var doc := {"version": 1, "rev": rev, "written": Time.get_datetime_string_from_system(), "pid": OS.get_process_id(), "running": running}
-	doc.merge(_last)
-	return Pins.write_atomic(state_path(), JSON.stringify(doc, "  ", false)) == OK
+func _put(running: bool, snapshot: Dictionary) -> bool:
+	var path := state_path()
+	Pins.take_lock(path)
+	var was: Variant = Pins.read_json(path, true).get("doc") if FileAccess.file_exists(path) else null
+	var next := maxi(rev, int(was.get("rev", 0)) if was is Dictionary else 0) + 1
+	var doc := {"version": 1, "rev": next, "written": Time.get_datetime_string_from_system(), "pid": OS.get_process_id(), "running": running}
+	doc.merge(snapshot)
+	var ok := Pins.write_atomic(path, JSON.stringify(doc, "  ", false), true) == OK
+	Pins.drop_lock(path)
+	if ok:
+		rev = next
+		writes += 1
+	return ok
 
 
 ## @handwave:sensor proposals — proposals.json, looked at with one stat a poll: poll() is true when it was read again (another writer changed it); pending(scene_key) are the ones not decided yet for a scene, the oldest first; find(id) is one of them; states(shown) is each proposal's id and its state in the game ("shown", "waiting", "accepted", "tweaked", "dismissed", "withdrawn") for the live state

@@ -54,10 +54,9 @@ The game follows the same rules (handwave_pins.gd), so neither side reads a torn
   patch.py revert-scene <scene>                   drop every entry of the scene
   patch.py env <scene> ambient_energy=0.3 sun_energy=0.7
 
-<scene> is a pin's scene.key ("Main", "Town/station"); <key> is a pin's hit.src.key
+<scene> is a pin's scene.key ("Main", "Map/plaza"); <key> is a pin's hit.src.key
 ("light:BarLamp@-1.82,1.38,-2.35"). Values are absolute (world space), never deltas.
-The folder is --dir, else $HANDWAVE_OUT, else $STAGEHAND_OUT, else ./.handwave (or ./asset-dump/for-matt/handwave
-when ./asset-dump/for-matt exists). handwave.py wraps these verbs and adds promote, tickets and repro.
+The folder is --dir, else $HANDWAVE_OUT, else $STAGEHAND_OUT, else ./.handwave. handwave.py wraps these verbs and adds promote, tickets and repro.
 """
 import argparse
 import copy
@@ -198,17 +197,7 @@ def default_dir(project_dir=None):
         found = adapter_out_dir(proj)
         if found:
             return found
-        if os.path.isdir(os.path.join(proj, "asset-dump", "for-matt")):
-            return os.path.join(proj, "asset-dump", "for-matt", "handwave")
-        return os.path.join(proj, ".handwave")
-    if project_dir:
-        base = os.path.abspath(project_dir)
-        if os.path.isdir(os.path.join(base, "asset-dump", "for-matt")):
-            return os.path.join(base, "asset-dump", "for-matt", "handwave")
-        return os.path.join(base, ".handwave")
-    if os.path.isdir(os.path.join(os.getcwd(), "asset-dump", "for-matt")):
-        return os.path.join(os.getcwd(), "asset-dump", "for-matt", "handwave")
-    return os.path.join(os.getcwd(), ".handwave")
+    return os.path.join(proj or os.path.abspath(project_dir or os.getcwd()), ".handwave")
 
 
 DEFAULT_DIR = default_dir()  # as it was at import; default_dir() is the live answer

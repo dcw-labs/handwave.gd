@@ -8,7 +8,7 @@
   "properties": {
     "version": {"type": "integer", "description": "The format's version: 1."},
     "rev": {"type": "integer", "description": "Goes up by one with every write, by the game or by the CLI. Never down."},
-    "by": {"type": "string", "description": "Who wrote the file last: \"matt-runtime\" is the game, \"agent\" the CLI's default, \"promote.py\" a clear."},
+    "by": {"type": "string", "description": "Who wrote the file last: \"handwave-runtime\" is the game, \"agent\" the CLI's default, \"promote.py\" a clear."},
     "scenes": {
       "type": "object",
       "description": "One section for each scene key (a pin's scene.key).",

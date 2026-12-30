@@ -44,6 +44,7 @@ const Repro := preload("res://addons/handwave_gd/handwave_repro.gd")
 const Tags := preload("res://addons/handwave_gd/handwave_tags.gd")
 const Catalog := preload("res://addons/handwave_gd/handwave_catalog.gd")
 const Zones := preload("res://addons/handwave_gd/handwave_zones.gd")
+const Beacon := preload("res://addons/handwave_gd/handwave_beacon.gd")
 const Mirror := preload("res://addons/handwave_gd/handwave_mirror.gd")
 const Checklist := preload("res://addons/handwave_gd/handwave_checklist.gd")
 const Inbox := preload("res://addons/handwave_gd/handwave_inbox.gd")
@@ -135,6 +136,10 @@ var _recipe := {}  # the wire recipe that pick is for ({}: a plain pick); read i
 var _takers := {}  # a wire recipe's id -> some node of the scene can take it; kept until the next walk of the world
 var _takers_rev := -1
 var mirror: Mirror  # live_state.json and proposals.json
+var beacon: Beacon
+var tracking := false  # the person opts in for this run, never a value read from a file
+var track_sample := {}
+var _next_track_ms := 0
 var checklist: Checklist  # checklist.json: the playtest todo list for this run
 var inbox: Inbox  # requests.json and agent_state.json: freeform chat and agent presence
 var bookmarks: Bookmarks  # bookmarks.json: saved hero camera views and multi-angle capture
@@ -498,13 +503,14 @@ func _process(_delta: float) -> void:
 	var running := get_tree().current_scene
 	var running_id := running.get_instance_id() if running != null else 0
 	if running_id != _scene_id:  # another scene runs
+		stop_beacon()
 		_scene_id = running_id
 		_dirty = true
 		_look_due = true
 		if carrying():
 			cancel_ghost()
 		measure = {}  # its ends were in the other scene
-	if poll_due and (busy or recording) and not stage:  # the game made another camera current, or took the view's viewport away: no node was added
+	if poll_due and (busy or recording or beacon != null or tracking) and not stage:  # the game made another camera current, or took the view's viewport away: no node was added
 		var port: Variant = view.get("viewport")
 		var port_cam: Camera3D = (port as Viewport).get_camera_3d() if port != null and is_instance_valid(port) else null
 		var port_cam_id := port_cam.get_instance_id() if port_cam != null else 0
@@ -512,6 +518,14 @@ func _process(_delta: float) -> void:
 			_port_cam = port_cam_id
 			_dirty = true
 			_look_due = true
+	if poll_due and (tracking or beacon != null) and not _look_due:
+		# An adapter can change rooms without changing the tree. Reuse the view while it is current.
+		var here := Src.scene_of(view)
+		if here.get("key") != scene.get("key") or here.get("room") != scene.get("room"):
+			_dirty = true
+			_look_due = true
+		else:
+			scene = here
 	if busy:
 		var kids := get_tree().root.get_child_count()
 		if kids != _root_kids:  # a node came to or left the root (a HUD layer, a viewport): one count, no walk
@@ -532,9 +546,14 @@ func _process(_delta: float) -> void:
 		if not comparing:
 			_poll_files()
 		_probe_combat()
-		if open and mirror != null and not scene.is_empty():  # collapsed, neither file is looked at or written
+	if beacon != null and not beacon.update(self):
+		stop_beacon()
+	if poll_due and mirror != null and not scene.is_empty():
+		if open:
 			_sync_proposals()
 			mirror.write_state(_live_state(), false, now)
+		elif tracking and now >= _next_track_ms:
+			_publish_track(now)
 	if bookmarks != null and bookmarks.any_auto:  # all three criteria off: nothing is looked at
 		_auto_tick(now, frame_ms)
 	if not _pulse.is_empty() and now - int(_pulse.t0) > PULSE_MS:
@@ -560,7 +579,7 @@ func _process(_delta: float) -> void:
 			get_tree().root.set_meta(&"handwave_arrows", true)
 		else:
 			get_tree().root.remove_meta(&"handwave_arrows")
-	ui.visible = open or ui.ask_open or not _pin_draft.is_empty() or ui.toast_left > 0.0 or scrub.frozen or ui.todo_peek_active()
+	ui.visible = open or ui.ask_open or not _pin_draft.is_empty() or ui.toast_left > 0.0 or scrub.frozen or ui.todo_peek_active() or beacon != null or tracking
 	var live_perf := {}
 	if not scrub.frozen and not stage and not get_tree().paused and not comparing:
 		if _perf_skip_frames > 0:
@@ -584,7 +603,7 @@ func _process(_delta: float) -> void:
 		return  # collapsed and idle: nothing below has work
 	var has_3d := view.get("cam") != null and is_instance_valid(view.cam)
 	var on_ui := open and _over_ui()
-	if open and not gizmo.dragging and _pin_draft.is_empty() and not on_ui and (hands_on() or mode == Mode.PIN):
+	if open and not _fly and not gizmo.dragging and _pin_draft.is_empty() and not on_ui and (hands_on() or mode == Mode.PIN):
 		# The hover is picked again only when what it depends on moved: the mouse, the camera, Shift (meter as a sprite)
 		# or the scene (_hover_stale). A still mouse over a still view costs no ray.
 		var cam_xf := (view.cam as Camera3D).global_transform if has_3d else Transform3D()
@@ -595,7 +614,7 @@ func _process(_delta: float) -> void:
 			_hover_cam = cam_xf
 			_hover_shift = shift
 			_hover_pick()
-	elif (on_ui or not (hands_on() or mode == Mode.PIN)) and not hover.is_empty():
+	elif (_fly or on_ui or not (hands_on() or mode == Mode.PIN)) and not hover.is_empty():
 		hover = {}
 		_hover_stale = true
 		draw_rev += 1
@@ -1357,7 +1376,9 @@ func set_open(on: bool) -> void:
 	_clear_proposal()
 	if stage:
 		_stage_exit()
-	if mirror != null and mirror.writes > 0:  # what an agent reads from here on: the overlay is collapsed
+	if tracking:
+		_publish_track(Time.get_ticks_msec(), true)
+	elif mirror != null and mirror.writes > 0:  # the last open snapshot is stale
 		mirror.write_state(_live_state(), true)
 
 
@@ -3179,23 +3200,78 @@ func scope_words(key: String, entry: Dictionary, node: Variant = null, src: Dict
 
 # --- v0.5: the Live Agent Mirror: the state an agent reads, and its proposals as ghosts
 
-## @handwave:sensor live-state-snapshot — what live_state.json holds (handwave_mirror.gd writes it): _live_state() gives the scene, the camera, the mode, the locked and hovered targets (_state_target: key, class, name, asset, builder line, transform, light reading, behaviour, path, and for a patched one its promote scope), the patch's counts, the open pins, every zone and carrier with whether its target is found and can take its action (_state_zones: target_ok, target_status, target_reason), and each proposal's state. A project adds its own block here
-func _live_state() -> Dictionary:
+## @handwave:action world-beacon — guide the player to one pin, pending checklist item or reply reference without entering StageCam
+func guide_to(ref: Dictionary) -> bool:
+	if _dirty or scene.is_empty():
+		_refresh_view()
+	var next := Beacon.new()
+	if not next.start(self, ref):
+		ui.toast("No destination here. Check the room, pin or target.", true)
+		return false
+	beacon = next
+	draw_rev += 1
+	ui.close_drawer()
+	ui.close_todo()
+	if ui.ask_open:
+		close_ask()
+	return true
+
+
+func stop_beacon() -> void:
+	if beacon != null:
+		beacon = null
+		draw_rev += 1
+
+
+## @handwave:action live-tracking — F6 toggles player telemetry for this run. Stopping replaces the last sample immediately, even with F2 closed
+func toggle_tracking() -> void:
+	tracking = not tracking
+	draw_rev += 1
+	if tracking and not open:
+		_scene_look()
+	if not tracking:
+		track_sample = {}
+	if open:
+		mirror.write_state(_live_state(), true)
+	else:
+		_publish_track(Time.get_ticks_msec(), true)
+
+
+func _publish_track(now: int, force := false) -> void:
+	## No zone scan, target inspection, camera sample, proposal poll or performance digest during play.
+	_next_track_ms = now + Mirror.TRACK_MS
+	var out := _state_base()
+	out.merge({"camera": null, "locked": null, "hover": null, "zones": [], "proposals": []})
+	mirror.write_state(out, force, now)
+
+
+func _state_base() -> Dictionary:
 	var key := String(scene.get("key", ""))
 	var sec := patch.section(key)
-	var cam: Variant = view.get("cam")
 	var out := {
 		"scene": {"key": key, "place": String(scene.get("place", "")), "file": String(scene.get("file", "")), "host": String(scene.get("host", ""))},
-		"camera": null,
 		"mode": {"open": open, "stage": stage, "tool": TOOLS.get(mode, "select"), "placing_waypoints": placing_waypoints, "picking_target": picking_target != "",
 				"view": Pick.mode_of(view)},
-		"locked": _state_target(locked, true), "hover": _state_target(hover, false),
 		"patch": {"rev": int(patch.doc.get("rev", 0)), "entries": patch.count(key), "orphans": patch.orphans.size(), "set": (sec.get("set", {}) as Dictionary).size(),
 				"add": (sec.get("add", []) as Array).size(), "swap": (sec.get("swap", {}) as Dictionary).size(), "env": (sec.get("env", {}) as Dictionary).size()},
 		"pins": pins.pins.filter(func(pin: Dictionary) -> bool: return not Pins.is_done(pin)).map(func(pin: Dictionary) -> int: return int(pin.id)),
-		"zones": _state_zones() if open else [],
-		"proposals": mirror.states(String(proposal.get("id", ""))),
 	}
+	if tracking:
+		track_sample = Mirror.player_sample(adapter, view)
+		out.tracking = track_sample
+		if scene.get("room") != null:
+			out.scene.room = str(scene.room)
+	if beacon != null and (open or tracking):
+		out.beacon = beacon.record()
+	return out
+
+
+## @handwave:sensor live-state-snapshot — what live_state.json holds (handwave_mirror.gd writes it): _live_state() gives the scene, the camera, the mode, the locked and hovered targets (_state_target: key, class, name, asset, builder line, transform, light reading, behaviour, path, and for a patched one its promote scope), the patch's counts, the open pins, every zone and carrier with whether its target is found and can take its action (_state_zones: target_ok, target_status, target_reason), and each proposal's state. A project adds its own block here
+func _live_state() -> Dictionary:
+	var cam: Variant = view.get("cam")
+	var out := _state_base()
+	out.merge({"camera": null, "locked": _state_target(locked, true), "hover": _state_target(hover, false),
+			"zones": _state_zones() if open else [], "proposals": mirror.states(String(proposal.get("id", "")))})
 	if checklist != null and not checklist.items.is_empty():
 		out["checklist"] = checklist.summary()
 	if inbox != null and not inbox.messages.is_empty():

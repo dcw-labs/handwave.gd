@@ -135,7 +135,7 @@ lost; run two and they do not fight. The CLI works beside it, on the same files.
 
 | Tool | CLI | Reads or writes | What it returns or does |
 |---|---|---|---|
-| `handwave_scene_snapshot` | `state` | reads `live_state.json` | The scene, the camera, the mode, the locked and hovered targets with their readings, the patch's counts, the zones, the proposals' states. With no game running, or the overlay collapsed: the last state, marked stale, with the reason |
+| `handwave_scene_snapshot` | `state` | reads `live_state.json` | The scene, the camera, the mode, the locked and hovered targets with their readings, the patch's counts, the zones, the proposals' states. Live Track can share player movement with F2 closed. Otherwise a closed overlay or a stopped game gives the last state marked stale with the reason |
 | `handwave_list_pins` | `pins` | reads `annotations.json` | The pins (open ones by default): note, tags, scene, target key, builder line, diagnostics, the picture's path |
 | `handwave_inspect_wires` | `wires` | reads `live_state.json` and the patch | Each behaviour as `When -> Action -> Target`; a target that is missing or cannot take the action is flagged |
 | `handwave_propose_patch` | `propose` | writes `proposals.json` | A scene, a note, an optional pin id and a patch section. The game shows it as ghosts with `Accept`, `Tweak` and `Dismiss`. Returns the proposal's id |
@@ -300,7 +300,8 @@ Planned slices:
 9. **AI / No-AI symmetry** (done): a view's `Ask` and `Unattended` show only while an agent is active; `F1` reads
    human-first with agent rows marked optional; the editor's `Pins` tab shows a pin's perf (spikes in the editor's
    warning or error colour, the worst frame's builder line) and its measured span with no command line.
-10. **Follow-ups**: world beacons, opt-in collapsed `live_state`.
+10. **World Beacons and Live Tracking** (done). Walk to a pin, checklist target or reply with `Guide`.
+    `F6 → Live Track` opts into player updates at up to 1 Hz with the overlay closed, for this run only.
 
 ## Later
 

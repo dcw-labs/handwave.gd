@@ -85,7 +85,8 @@ scene or a builder until a person has seen the fix in the running game.
 | `handwave_pins.gd`, `handwave_patch.gd` | The two files: read, write, poll, apply, originals, orphans. |
 | `handwave_ticket.gd`, `handwave_repro.gd` | The ticket bundle and `--handwave-repro`. |
 | `handwave_zones.gd` | `4 Wire`: zones, behaviour metadata, paths, a target's lookup, wires and size handles. |
-| `handwave_mirror.gd` | The Live Agent Mirror: `live_state.json` (what the overlay shows) and `proposals.json` (an agent's patches, not applied yet). |
+| `handwave_beacon.gd` | The player's chosen 3D destination, its projection and distance. |
+| `handwave_mirror.gd` | Live Tracking and the Live Agent Mirror, `live_state.json` (what the overlay shows) and `proposals.json` (an agent's patches, not applied yet). |
 | `handwave_gizmo.gd` | The transform gizmo and the clipped world-to-screen helpers. |
 | `handwave_adapter.gd`, `handwave_theme.gd` | The seam to the game; the HUD's tokens. |
 | `handwave_selfcheck.gd` | `--handwave-selfcheck`: the runtime's own checks on built-in fixtures. |
@@ -286,7 +287,7 @@ The boot stub is kept in the export on purpose. With the autoload in `project.go
 script would log a failed autoload at start. A stub that is present and does nothing is the honest version of
 "zero": no overlay code runs or ships, and nothing errors.
 
-Idle cost in a debug build, as it is today: collapsed, the overlay lays out no HUD, captures one script stack for
+With F2 closed and no active guides, tracking or other HUD elements, the overlay skips layout, captures one script stack for
 each 3D node added, and does one `stat` of each of its files every 0.5 s (the scene is walked only when `F2` opens or
 a patch is put on). Its timers use the wall clock, so they keep
 time while the tree is paused or `Engine.time_scale` is zero. The setting `handwave/provenance/mode` decides when

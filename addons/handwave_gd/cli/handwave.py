@@ -51,8 +51,9 @@ open game applies it within half a second), and promotes approved changes into s
                                                 the scene unless it had unsaved edits. --no-editor writes the file
   handwave.py clear <scene>                     snapshot the patch to history/, then drop the scene from it
   handwave.py state [--json]                    the running game's live_state.json: scene, camera, mode, the locked
-                                                and hovered targets, the patch's counts, zones, proposals; says
-                                                when it is stale (no game runs, or the overlay is collapsed). EDITOR:
+                                                and hovered targets, patch counts, zones, proposals and any beacon.
+                                                With F2 closed, Live Track shares player data. Otherwise the closed
+                                                state is stale, as is the last snapshot of a stopped game. EDITOR:
                                                 what the open Godot editor shows (editor_state.json): the open
                                                 scenes, the active one, the unsaved ones, the selected nodes
   handwave.py wires [scene] [--json]            every node that carries behaviour, as When -> Action -> Target, from
@@ -104,8 +105,7 @@ open game applies it within half a second), and promotes approved changes into s
   handwave.py --selftest                        this CLI's checks, in a temporary folder
   handwave.py --version                         the version of handwave.gd this CLI belongs to
 
-The folder is --dir, else $HANDWAVE_OUT, else $STAGEHAND_OUT, else ./.handwave (or ./asset-dump/for-matt/handwave
-when ./asset-dump/for-matt exists). <scene> is a pin's scene.key; <key> is its hit.src.key. Values are absolute.
+The folder is --dir, else $HANDWAVE_OUT, else $STAGEHAND_OUT, else ./.handwave. <scene> is a pin's scene.key; <key> is its hit.src.key. Values are absolute.
 These verbs only read: pins (the list), show, summary, state, wires, proposals (the list), todo (the list), events, agent-status (with no status), tickets, issue, repro,
 validate, where, and promote without --apply or --clear. Every other verb writes the folder (propose and proposals
 withdraw write proposals.json only; todo set/add/check/rm/clear write checklist.json only; reply and ask write requests.json only; agent-status <state> writes agent_state.json only; listen writes agent_state.json only; view-pin writes view_pin.json only; add-pin writes annotations.json and the
@@ -234,7 +234,9 @@ the MCP server beside it does the same (see "With MCP and no shell").
   batch, `~n` a twin on one spot, `add:a1` a thing the patch added). Quote both in the shell.
 - Values are absolute and in world space: `pos=1,0,2` puts the node there. Never a delta.
 - `live_state.json`: written by the game while its overlay is open (scene, camera, mode, the locked and hovered
-  targets, the patch's counts, zones, the proposals' states). Read it with `state`; never write it.
+  targets, the patch's counts, zones, the proposals' states). A chosen Guide adds `beacon`. With F2 closed,
+  only the player's optional Live Track updates the scene and player pose at most once per second.
+  Read with `state`. Never write this file or enable tracking for the player.
 - `proposals.json`: patches that are not applied yet. You add one with `propose`; the game sets its `status`.
   Other agents write it too: every write reads the file again under its lock and changes one proposal.
 - `editor_state.json`: written by the open Godot editor (the handwave.gd plugin): the open scenes, the active one,
@@ -1600,10 +1602,13 @@ def selftest():
         check("$STAGEHAND_OUT is the legacy fallback", os.path.exists(os.path.join(e2, patch.FILE)))
         _run(["set", "Main", "k@0,0,0", "energy=1"], cwd=proj)
         check("default: ./.handwave", os.path.exists(os.path.join(proj, ".handwave", patch.FILE)))
-        os.makedirs(os.path.join(proj, "asset-dump", "for-matt"))
-        _run(["set", "Main", "k@0,0,0", "energy=1"], cwd=proj)
-        check("default with ./asset-dump/for-matt: its handwave folder",
-              os.path.exists(os.path.join(proj, "asset-dump", "for-matt", "handwave", patch.FILE)))
+        nested = os.path.join(proj, "assets", "art")
+        os.makedirs(nested)
+        with open(os.path.join(proj, "project.godot"), "w", encoding="utf-8") as f:
+            f.write("config_version=5\n")
+        code, out = _run(["where"], cwd=nested)
+        check("default from a project subfolder: use the project root",
+              code == 0 and f"folder   {os.path.join(proj, '.handwave')}" in out)
         code, out = _run(["--dir", d, "where"], cwd=proj)
         check("where: the folder and its files", code == 0 and f"folder   {d}" in out and "handwave_patch.json  rev 1" in out)
 
@@ -1919,11 +1924,11 @@ def selftest():
             f.write(shell_text)
         dw = os.path.join(tmp, "runtime_world")
         patch.write(os.path.join(dw, patch.PINS_FILE), {"version": 1, "rev": 1, "pins": [{
-            "id": 1, "status": "open", "scene": {"key": "World/station", "host": "World", "file": "res://levels/shell.tscn"},
-            "hit": {"path": "/root/Shell/Town/@Node3D@5/@MultiMeshInstance3D@6", "src": {"key": "batch:boxes@0.00,0.00,0.00", "at": "town.gd:9<4", "fn": "_station", "cat": "batch", "id": "boxes"}}}]})
-        _run(["--dir", dw, "set", "World/station", "batch:boxes@0.00,0.00,0.00", "pos=-19,2.2,-3.5", "hidden=true"])
-        _run(["--dir", dw, "add-prop", "World/station", "res://props/crate.glb", "1", "0", "1"])
-        code, out = _run(["--dir", dw, "promote", "World/station", "--repo", repo, "--apply"])
+            "id": 1, "status": "open", "scene": {"key": "World/plaza", "host": "World", "file": "res://levels/shell.tscn"},
+            "hit": {"path": "/root/Shell/Town/@Node3D@5/@MultiMeshInstance3D@6", "src": {"key": "batch:boxes@0.00,0.00,0.00", "at": "town.gd:9<4", "fn": "_plaza", "cat": "batch", "id": "boxes"}}}]})
+        _run(["--dir", dw, "set", "World/plaza", "batch:boxes@0.00,0.00,0.00", "pos=-19,2.2,-3.5", "hidden=true"])
+        _run(["--dir", dw, "add-prop", "World/plaza", "res://props/crate.glb", "1", "0", "1"])
+        code, out = _run(["--dir", dw, "promote", "World/plaza", "--repo", repo, "--apply"])
         check("promote: a scene whose world is built at run time inside a shell scene writes nothing into that shell (no node moved, hidden or added): the FILE line says so and every entry is in the builder plan",
               code == 0 and "levels/shell.tscn runs this scene" in out and "built at run time" in out and "DIFF" not in out and "WROTE" not in out
               and "BUILDER PLAN  (2 entries" in out and read_text(shell_file) == shell_text)
@@ -2014,32 +2019,32 @@ def selftest():
             with open(os.path.join(repo, rel), "w", encoding="utf-8") as f:
                 f.write(body)
         d = os.path.join(tmp, "baked")
-        _run(["--dir", d, "set", "TestRooms/Inn", "prop:Chair@-1.26,0.00,0.72", "pos=-1.005,0,0.491", "rot_deg=0,87.958,0"])
-        _run(["--dir", d, "add-prop", "TestRooms/Inn", "res://game/kit/props/Bag.gltf", "-4.021", "-0.01", "-0.599", "rot=-94.588", "scale=0.7"])
-        _run(["--dir", d, "set", "TestRooms/Inn", "light:BarLamp@-1.82,1.38,-2.35", "color=#ff7521"])
-        code, out = _run(["--dir", d, "promote", "TestRooms/Inn", "--repo", repo, "--apply"])
+        _run(["--dir", d, "set", "SampleRooms/Inn", "prop:Chair@-1.26,0.00,0.72", "pos=-1.005,0,0.491", "rot_deg=0,87.958,0"])
+        _run(["--dir", d, "add-prop", "SampleRooms/Inn", "res://sample/kit/props/Bag.gltf", "-4.021", "-0.01", "-0.599", "rot=-94.588", "scale=0.7"])
+        _run(["--dir", d, "set", "SampleRooms/Inn", "light:BarLamp@-1.82,1.38,-2.35", "color=#ff7521"])
+        code, out = _run(["--dir", d, "promote", "SampleRooms/Inn", "--repo", repo, "--apply"])
         check("promote: a baked scene is not edited", code == 0 and "baked by a builder" in out
               and read_text(os.path.join(repo, "levels/test_rooms.tscn")) == promote.FIXTURE_TSCN and "WROTE" not in out)
         check("promote: the builder plan gives the edited call",
               "BUILDER PLAN" in out and "EDIT  tools/art/build_rooms.gd:4" in out
-              and '_put_rst(props, "Chair", Vector3(-1.005, 0.0, 0.491), deg_to_rad(87.96), 0.66, true)' in out)
+              and '_put_model(props, "Chair", Vector3(-1.005, 0.0, 0.491), deg_to_rad(87.96), 0.66, true)' in out)
         check("promote: handwave_promote.json gives the prop helper and the theme's name",
-              '_put_quat(props, "Bag", Vector3(-4.021, 0.0, -0.599), deg_to_rad(-94.59), 0.7, true)' in out and "GameTheme.FURNACE_AMBER" in out)
+              '_put_prop(props, "Bag", Vector3(-4.021, 0.0, -0.599), deg_to_rad(-94.59), 0.7, true)' in out and "GameTheme.SUNSET_AMBER" in out)
         os.remove(os.path.join(repo, promote.CONFIG_FILE))
-        code, out = _run(["--dir", d, "promote", "TestRooms/Inn", "--repo", repo])
+        code, out = _run(["--dir", d, "promote", "SampleRooms/Inn", "--repo", repo])
         check("promote with no recipes file: baked scenes are found, the helper is _put_scene, a colour is plain",
-              "EDIT  tools/art/build_rooms.gd:4" in out and '_put_scene(props, "Bag", "res://game/kit/props/Bag.gltf"' in out
-              and 'Color.html("#ff7521"), 2.6' in out and "GameTheme.FURNACE_AMBER" not in out)
+              "EDIT  tools/art/build_rooms.gd:4" in out and '_put_scene(props, "Bag", "res://sample/kit/props/Bag.gltf"' in out
+              and 'Color.html("#ff7521"), 2.6' in out and "GameTheme.SUNSET_AMBER" not in out)
 
         with open(os.path.join(repo, promote.CONFIG_FILE), "w", encoding="utf-8") as f:
             json.dump({"helpers": {"spawn_prop": {"at": 2, "turn": 3, "sc": 4, "turn_deg": True}},
                        "write": {"light": 'spawn_lamp(room, "{name}", {pos}, {color}, {energy}, {range}, {shadow})',
                                  "scene": 'spawn_prop(room, "{name}", {pos}, {turn}, {scale})'}}, f)
         with open(os.path.join(repo, "tools/art/build_rooms.gd"), "w", encoding="utf-8") as f:
-            f.write(promote.FIXTURE_BUILDER.replace('_put_rst(props, "Chair", Vector3(-1.26, 0.0, 0.72), PI * 0.44, 0.66, true)',
+            f.write(promote.FIXTURE_BUILDER.replace('_put_model(props, "Chair", Vector3(-1.26, 0.0, 0.72), PI * 0.44, 0.66, true)',
                                                     'spawn_prop(room, "Chair", Vector3(-1.26, 0.0, 0.72), 79.2, 0.66)'))
-        _run(["--dir", d, "add-light", "TestRooms/Inn", "0", "2", "0", "energy=2", "range=4"])
-        code, out = _run(["--dir", d, "promote", "TestRooms/Inn", "--repo", repo])
+        _run(["--dir", d, "add-light", "SampleRooms/Inn", "0", "2", "0", "energy=2", "range=4"])
+        code, out = _run(["--dir", d, "promote", "SampleRooms/Inn", "--repo", repo])
         check("promote: a project's own helper is edited in its own argument order, turn in degrees",
               'spawn_prop(room, "Chair", Vector3(-1.005, 0.0, 0.491), 87.96, 0.66)' in out)
         check("promote: a project's own lines for new things",
@@ -2397,6 +2402,18 @@ def selftest():
         code, out = _run(["--dir", m, "state", "--json"])
         check("state --json: {state, live, stale, why} for a program, and the state fits its schema", code == 0 and json.loads(out)["live"] is True
               and json.loads(out)["state"]["rev"] == 9 and schema_errors(state, load_schema("live_state")) == [])
+        tracking = dict(state, mode=dict(state["mode"], open=False), scene={"key": "Main", "room": "west"},
+                        tracking={"pos": [1, 0, 2], "facing": [0, 0, -1], "velocity": [2, 0, 0]},
+                        beacon={"label": "QA #3", "pin": 3, "pos": [4, 0, 2], "distance_m": 3}, zones=[], proposals=[])
+        patch.write(mirror.state_path(m), tracking)
+        code, out = _run(["--dir", m, "state"])
+        check("state: opt-in tracking is live while closed, with the player's pose, room and beacon but no wire scan",
+              code == 0 and "LIVE" in out and "TRACK pos 1,0,2 facing 0,0,-1 velocity 2,0,0  room west" in out
+              and "BEACON QA #3  pos 4,0,2  3 m" in out and "ZONES" not in out and not mirror.wires(m)["live"]
+              and not schema_errors(tracking, load_schema("live_state"))
+              and bool(schema_errors(dict(tracking, tracking={"pos": [1, 2]}), load_schema("live_state"))))
+        patch.write(mirror.state_path(m), dict(tracking, running=False))
+        check("state: tracking ends with the game", mirror.load_state(m)["stale"])
         patch.write(mirror.state_path(m), dict(state, running=False))
         code, out = _run(["--dir", m, "state"])
         check("state: the last state of a game that left is marked STALE with the reason, and still printed", code == 0 and "STALE: the game left at 2026-11-18T10:00:00" in out
@@ -2863,19 +2880,19 @@ def selftest():
             f.write(b"\x89PNG not a real picture")
         with open(os.path.join(tmp, "diag.json"), "w", encoding="utf-8") as f:
             json.dump({"overlap_cm": 12}, f)
-        code, out = _run(["--dir", ap, "add-pin", "--by", "matt", "--scene", "Town/station", "--room", "inn", "--note", "the minimap covers the health bar", "--pos2d", "40,30",
+        code, out = _run(["--dir", ap, "add-pin", "--by", "tester", "--scene", "Map/plaza", "--room", "inn", "--note", "the minimap covers the health bar", "--pos2d", "40,30",
                           "--screenshot", shot, "--diagnostics", "@" + os.path.join(tmp, "diag.json"), "--json"])
         flat = json.loads(out) if code == 0 else {}
-        code2, out2 = _run(["--dir", ap, "--by", "matt", "add-pin", "--scene", "Main", "--note", "a person's script, tagged by hand", "--qa", "--target", "/root/Main/Props/Crate", "--pos", "1,0.5,2",
+        code2, out2 = _run(["--dir", ap, "--by", "tester", "add-pin", "--scene", "Main", "--note", "a person's script, tagged by hand", "--qa", "--target", "/root/Main/Props/Crate", "--pos", "1,0.5,2",
                             "--severity", "blocker"])
         byhand = load(ap, patch.PINS_FILE)["pins"][-1]
         check("add-pin: --pos2d is a place on the screen, --room the scene's room, --screenshot is copied to pins/pin-NNN.<ext> as the pin's image, --diagnostics @file is read, "
               "--json prints the pin; a --by that names no agent gets no qa-agent tag, and is still source agent",
-              code == 0 and flat.get("id") == 8 and flat["hit"] == {"class": None, "path": None, "src": None, "position2d": [40.0, 30.0]} and flat["scene"] == {"key": "Town/station", "room": "inn"}
+              code == 0 and flat.get("id") == 8 and flat["hit"] == {"class": None, "path": None, "src": None, "position2d": [40.0, 30.0]} and flat["scene"] == {"key": "Map/plaza", "room": "inn"}
               and flat["image"] == "pins/pin-008.png" and open(os.path.join(ap, "pins", "pin-008.png"), "rb").read() == open(shot, "rb").read() and flat["diagnostics"] == {"overlap_cm": 12}
-              and flat["tags"] == [] and flat["by"] == "matt" and flat["source"] == "agent" and patch.is_agent(flat))
+              and flat["tags"] == [] and flat["by"] == "tester" and flat["source"] == "agent" and patch.is_agent(flat))
         check("add-pin: --qa tags it qa-agent whoever pins; a node path is the target's path, --pos its place; --by is read before the verb and after it",
-              code2 == 0 and byhand["id"] == 9 and byhand["tags"] == ["qa-agent"] and byhand["by"] == "matt" and byhand["severity"] == "blocker"
+              code2 == 0 and byhand["id"] == 9 and byhand["tags"] == ["qa-agent"] and byhand["by"] == "tester" and byhand["severity"] == "blocker"
               and byhand["hit"] == {"class": None, "path": "/root/Main/Props/Crate", "src": None, "position": [1.0, 0.5, 2.0]})
         rev = load(ap, patch.PINS_FILE)["rev"]
         refused = [_run(["--dir", ap, "add-pin", "--scene", "Main", "--note", "n"] + more) for more in (

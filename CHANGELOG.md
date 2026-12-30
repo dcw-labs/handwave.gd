@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **World Beacons.** Choose `Guide` on a 3D pin, Todo step or Ask reply. Walk back with a distance marker
+  and an off-screen arrow. It leaves the camera and game controls alone.
+- **Live Tracking.** Turn on `Live Track` in `F6` for this run. With the HUD closed, `state` and
+  `handwave_scene_snapshot` show position, facing, velocity and room when available. Updates are capped at 1 Hz.
+- **StageCam free-fly.** Hover picking now pauses while right-click flying in `StageCam`, preventing the
+  inspector card from flickering under the captured cursor.
+- **Project defaults.** The CLI uses the project's `.handwave/` unless configured otherwise. To continue using
+  a custom folder, set `HANDWAVE_OUT`. Runtime patches identify their writer as `handwave-runtime`.
+  Put project-specific builder helpers in `handwave_promote.json`.
+
 ## 0.2.0
 
 Fresh public release (`0.2.0`, re-versioned from the initial `1.0.0` snapshot) adding live agent inbox & presence,

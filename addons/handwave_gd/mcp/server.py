@@ -51,7 +51,9 @@ TOOLS = [
     {"name": "handwave_scene_snapshot",
      "description": "What the running game shows now (live_state.json): the scene, the camera, the mode, the locked and hovered targets with "
                     "their light reading and behaviour, the patch's counts, the open pins, the zones, and what the person did with each proposal "
-                    "(shown, accepted, tweaked, dismissed). Read only. `stale` is true with a reason when no game runs or the overlay is collapsed. "
+                    "(shown, accepted, tweaked, dismissed). Read only. A chosen walking guide adds beacon. "
+                    "When collapsed the state is stale unless the player enabled Live Track (tracking contains the available player pose, "
+                    "without live zones or proposals). "
                     "`editor` is what the open Godot editor shows (editor_state.json), with or without a running game: whether it is live, the open "
                     "scenes with the active and the unsaved ones, and the selected node paths; null when no editor is there.",
      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
@@ -642,6 +644,13 @@ def selftest():
         check("snapshot: the state fits its schema", handwave.schema_errors(state, handwave.load_schema("live_state")) == [])
         patch.write(mirror.state_path(d), dict(state, mode=dict(state["mode"], open=False)))
         collapsed, _ = call(d, "handwave_scene_snapshot")
+        track = dict(state, mode=dict(state["mode"], open=False), tracking={"pos": [1, 2, 3]},
+                     beacon={"label": "Lamp", "pos": [1, 2, 5], "distance_m": 2, "target": "Lamp", "checklist": "t1"})
+        patch.write(mirror.state_path(d), track)
+        followed, err = call(d, "handwave_scene_snapshot")
+        check("snapshot: Live Track and the chosen beacon are readable while collapsed",
+              not err and followed["live"] and followed["state"] == track
+              and handwave.schema_errors(track, handwave.load_schema("live_state")) == [])
         patch.write(mirror.state_path(d), dict(state, running=False))
         left, _ = call(d, "handwave_scene_snapshot")
         gone = subprocess.Popen([sys.executable, "-c", "pass"])
@@ -842,7 +851,7 @@ def selftest():
               and doc["pins"][1]["hit"]["src"] == {"key": "prop:Crate@2.00,0.00,0.00"} and doc["pins"][1]["hit"]["position"] == [2.0, 0.0, 0.0]
               and doc["pins"][1]["diagnostics"] == {"gap_cm": 12} and doc["pins"][1]["time"].endswith("Z")
               and handwave.schema_errors(doc, handwave.load_schema("annotations")) == [] and not [n for n in os.listdir(qa) if n.endswith((".lock", ".tmp"))])
-        got2, err2 = call(qa, "handwave_add_pin", {"scene": "Main", "note": "the HUD's clock is cut off", "pos2d": [1240, 12], "by": "matt", "qa": True, "severity": "blocker"})
+        got2, err2 = call(qa, "handwave_add_pin", {"scene": "Main", "note": "the HUD's clock is cut off", "pos2d": [1240, 12], "by": "tester", "qa": True, "severity": "blocker"})
         text3, err3 = call(qa, "handwave_add_pin", {"note": "no scene"})
         text4, err4 = call(qa, "handwave_add_pin", {"scene": "Main"})
         text5, err5 = call(qa, "handwave_add_pin", {"scene": "Main", "note": "n", "pos": [1, 2]})
@@ -858,7 +867,7 @@ def selftest():
         both, _ = call(qa, "handwave_list_pins", {"source": "all", "tag": "Bug"})
         text, err = call(qa, "handwave_list_pins", {"source": "robot"})
         check("list_pins: every pin says who made it (source, and an agent's by and severity); tag and source narrow the list; a source it does not know is an error",
-              [(p["id"], p["source"], p["by"], p["severity"]) for p in listed["pins"]] == [(3, "overlay", None, None), (4, "agent", "qa-agent", "warn"), (5, "agent", "matt", "blocker")]
+              [(p["id"], p["source"], p["by"], p["severity"]) for p in listed["pins"]] == [(3, "overlay", None, None), (4, "agent", "qa-agent", "warn"), (5, "agent", "tester", "blocker")]
               and [p["id"] for p in by_tag["pins"]] == [4, 5] and [p["id"] for p in agents["pins"]] == [4, 5] and [p["id"] for p in own["pins"]] == [3]
               and [p["id"] for p in both["pins"]] == [4] and listed["pins"][1]["diagnostics"] == ["gap_cm 12"] and listed["pins"][2]["position2d"] == [1240.0, 12.0]
               and err and "`source` is one of agent, overlay, all" in text)

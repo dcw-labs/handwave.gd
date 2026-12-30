@@ -110,9 +110,12 @@ $HW --customize                                    # every extension point of th
 - **`solid`** on a `set` or an `add`: the player walks into the prop (`--solid`) or through it (`--no-solid`).
   The game gives a prop with no collider a `StaticBody3D` with one box; a game with its own walkers answers in
   `HandwaveAdapter.set_solid`.
-- **`live_state.json`** is written by the game while its overlay is open: the scene, the camera, the mode, the
-  locked and hovered targets, the patch's counts, the zones, the proposals' states. Read it with `state`. It is
-  `stale` when no game runs or the overlay is collapsed; the reason is printed.
+- **`live_state.json`** gives you the scene, camera, mode, targets, patch counts, zones and proposal states
+  while the overlay is open. Read it with `state`. A player who chooses **Guide** adds a `beacon` with a destination
+  and distance. You can offer a destination by referencing a pin or target in a reply or checklist step.
+  Only the player can enable **F6 → Live Track**. With F2 closed, this keeps the scene and available player pose
+  live at up to 1 Hz. Camera, targets, zones and proposals need F2 open. Treat a closed snapshot without
+  `tracking`, or one from a stopped game, as stale. Never write this file.
 - **`proposals.json`** holds patches that are not applied yet. You add one with `propose`; the game sets its
   `status` when the person chooses. Never set a status yourself. Other agents write it too: every write reads
   the file again under its lock and changes one proposal, so nobody's is lost.
