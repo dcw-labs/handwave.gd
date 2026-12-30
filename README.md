@@ -13,10 +13,10 @@
   <img src="docs/media/handwave-hero.gif" alt="handwave.gd 5-step loop: Ctrl+Click pin and World Beacon, free-fly StageCam and tape measure, live edit and Ctrl+Z undo, Godot Editor jump and Apply, and opt-in AI competing ghost proposals" width="880">
 </p>
 
-https://github.com/user-attachments/assets/03bfa17d-374a-4cc6-a72e-2f07d87bf57f
+https://github.com/user-attachments/assets/f674fc12-99e1-4249-ba1a-31932c19d8c7
 
 <details>
-<summary><strong>Watch the 3:20 narrated tour — chapter index</strong></summary>
+<summary><strong>Box Weird’s 3:20 tour — chapter index</strong></summary>
 
 | Time | What happens |
 | --- | --- |
